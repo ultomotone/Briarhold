@@ -17,6 +17,7 @@ var _eyaw: Dictionary = {} # enemy id -> displayed facing
 var _last_t: float = 0.0
 var _flicker: Array[Node3D] = [] # shock fences and gas vents that pulse
 var _hold_ring: MeshInstance3D
+var _cairn_light: OmniLight3D
 var _safe_ring: MeshInstance3D
 
 
@@ -87,6 +88,7 @@ func _build_hold(w: SimWorld) -> void:
 	light.position = Vector3(0.0, 3.0, 0.0)
 	light.shadow_enabled = false
 	cairn.add_child(light)
+	_cairn_light = light
 
 
 func _build_stones(w: SimWorld) -> void:
@@ -1091,11 +1093,22 @@ func hit(enemy_id: int) -> void:
 
 
 var _hit_at: Dictionary = {} # enemy id -> time of its last wound
+var _woke_at: Dictionary = {} # enemy id -> time it stopped sleeping (the stretch)
+var _prev_estate: Dictionary = {} # enemy id -> last state seen
+var _carry_mesh: ImmediateMesh
+var _carry_lines: MeshInstance3D
 var _now: float = 0.0
 
 
 func update(w: SimWorld, alpha: float, t: float) -> void:
 	_now = t
+	# the Hold lights up as dusk falls: the safe ground is the brightest thing on the field
+	var dark: float = SkyEnv.darkness(w.clock.time, w.clock.day_seconds, w.clock.night_seconds)
+	if _hold_ring != null:
+		(_hold_ring.material_override as StandardMaterial3D).emission_energy_multiplier = lerpf(0.9, 3.4, dark)
+		(_safe_ring.material_override as StandardMaterial3D).emission_energy_multiplier = lerpf(0.35, 1.8, dark)
+		_cairn_light.light_energy = lerpf(3.0, 8.0, dark) * (1.0 + 0.08 * sin(t * 5.0) * dark)
+		_cairn_light.omni_range = lerpf(12.0, w.hold.safe_radius + 4.0, dark)
 	var dt: float = clampf(t - _last_t, 0.0, 0.1)
 	_last_t = t
 	for f: Node3D in _flicker:
@@ -1106,6 +1119,7 @@ func update(w: SimWorld, alpha: float, t: float) -> void:
 			g.scale.y = 1.0 + 0.15 * sin(t * 2.0 + f.position.x)
 	_sync_shrines(w, dt)
 	_sync_camps(w, t)
+	_sync_village(w, t)
 	_sync_objects(w, alpha)
 	_sync_enemies(w, alpha, t, dt)
 	_sync_gates(w)
@@ -1339,6 +1353,8 @@ func _sync_objects(w: SimWorld, alpha: float) -> void:
 				lift += absf(sin(_last_t * 10.0 + float(o.id))) * 0.05 # bobbing on many small shoulders
 		n.position = p + Vector3(0.0, lift, 0.0)
 		n.rotation.y = o.yaw
+		_sync_carry_label(w, n, o)
+	_draw_carry_lines(w)
 	for id: Variant in _objects.keys():
 		if not seen.has(id):
 			var n: Node3D = _objects[id]
@@ -1346,10 +1362,130 @@ func _sync_objects(w: SimWorld, alpha: float) -> void:
 			_objects.erase(id)
 
 
+var _post_nodes: Array[Node3D] = []
+
+
+## The posts on the ring: a site shows its stalks so far (a faint stub and a bundle per delivery),
+## a raised post stands as a lashed palisade stake and reddens as it is chewed. The hearth's ember
+## swells with its fuel.
+func _sync_village(w: SimWorld, t: float) -> void:
+	var v: Village = w.village
+	while _post_nodes.size() < v.posts.size():
+		var n := Node3D.new()
+		var stake := _mesh(_cyl(0.28, 1.7), _mat(pal.col("scatter_stalk").darkened(0.15), 0.95, 0.0))
+		stake.name = "stake"
+		stake.position.y = 0.85
+		n.add_child(stake)
+		var tip := _mesh(_ico(0.3), _mat(pal.col("scatter_stalk"), 0.9, 0.0))
+		tip.name = "tip"
+		tip.position.y = 1.75
+		tip.scale = Vector3(1.0, 1.3, 1.0)
+		n.add_child(tip)
+		var stub := _mesh(_cyl(0.3, 0.06), _mat(pal.col("hold_ring"), 0.8, 0.0, pal.col("hold_ring"), 0.6))
+		stub.name = "stub"
+		stub.position.y = 0.04
+		n.add_child(stub)
+		for k: int in 3:
+			var bit := _mesh(_cyl(0.05, 0.5), _mat(pal.col("scatter_stalk"), 0.9, 0.0))
+			bit.name = "bit%d" % k
+			bit.position = Vector3(float(k - 1) * 0.16, 0.25, 0.0)
+			n.add_child(bit)
+		n.position = v.posts[_post_nodes.size()]["pos"]
+		add_child(n)
+		_post_nodes.append(n)
+	for i: int in v.posts.size():
+		var p: Dictionary = v.posts[i]
+		var n: Node3D = _post_nodes[i]
+		var built: bool = bool(p["built"])
+		(n.get_node("stake") as Node3D).visible = built
+		(n.get_node("tip") as Node3D).visible = built
+		(n.get_node("stub") as Node3D).visible = not built
+		for k: int in 3:
+			(n.get_node("bit%d" % k) as Node3D).visible = (not built) and int(p["progress"]) > k
+		if built:
+			var m: StandardMaterial3D = (n.get_node("stake") as MeshInstance3D).material_override
+			m.albedo_color = pal.col("scatter_stalk").darkened(0.15).lerp(Color(0.55, 0.12, 0.08), 1.0 - clampf(float(p["hp"]) / Village.POST_HP, 0.0, 1.0))
+	# the hearth: the banked ember grows with its fuel, and the cairn light follows
+	if _cairn_light != null:
+		var f: float = v.fed()
+		_cairn_light.light_energy *= 0.6 + 0.4 * f + 0.25 * f * sin(t * 6.0)
+
+
+## Over a load being lifted: the strength on it against the strength it needs ("3 / 6"), green
+## once it moves. Hidden when nobody has a hand on it.
+func _sync_carry_label(w: SimWorld, n: Node3D, o: Entities.WorldObject) -> void:
+	var l: Label3D = n.get_node_or_null("count")
+	if l == null:
+		l = Label3D.new()
+		l.name = "count"
+		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		l.no_depth_test = true
+		l.font_size = 40
+		l.outline_size = 8
+		l.pixel_size = 0.0055
+		l.position = Vector3(0.0, 1.5, 0.0)
+		n.add_child(l)
+	if o.carriers.is_empty() or o.absorb_t >= 0.0:
+		l.visible = false
+		return
+	var strength: int = 0
+	for sid: int in o.carriers:
+		var s: Entities.Sprig = w.sprig_by_id(sid)
+		if s != null:
+			strength += w.sprig_type(s).strength
+	l.visible = true
+	l.text = "%d / %d" % [strength, o.weight]
+	l.modulate = pal.col("hud_accent") if strength >= o.weight else pal.col("hud_warn")
+	l.outline_modulate = Color(0.05, 0.05, 0.05, 0.9)
+
+
+## A faint line on the ground from each load that is moving to where it is going.
+func _draw_carry_lines(w: SimWorld) -> void:
+	if _carry_mesh == null:
+		_carry_mesh = ImmediateMesh.new()
+		_carry_lines = MeshInstance3D.new()
+		_carry_lines.mesh = _carry_mesh
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.vertex_color_use_as_albedo = true
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.no_depth_test = true
+		_carry_lines.material_override = m
+		_carry_lines.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_carry_lines.top_level = true
+		add_child(_carry_lines)
+	_carry_mesh.clear_surfaces()
+	for o: Entities.WorldObject in w.objects:
+		if o.taken or o.carriers.is_empty() or o.path.size() < 2 or o.path_i >= o.path.size():
+			continue
+		var j: Entities.CarryJob = w.job_for_object(o.id)
+		if j == null or not j.moving:
+			continue
+		_carry_mesh.surface_begin(Mesh.PRIMITIVE_LINE_STRIP)
+		_carry_mesh.surface_set_color(Color(1.0, 0.95, 0.6, 0.5))
+		_carry_mesh.surface_add_vertex(o.pos + Vector3(0.0, 0.15, 0.0))
+		for k: int in range(o.path_i, o.path.size()):
+			_carry_mesh.surface_set_color(Color(1.0, 0.95, 0.6, 0.3))
+			_carry_mesh.surface_add_vertex(o.path[k] + Vector3(0.0, 0.15, 0.0))
+		_carry_mesh.surface_end()
+
+
 func _make_object(o: Entities.WorldObject) -> Node3D:
 	var n := Node3D.new()
 	add_child(n)
 	match o.kind:
+		"stalk":
+			# a bundle of cut stalks tied with a band
+			var bm := _mat(pal.col("scatter_stalk"), 0.9, 0.0)
+			for k: int in 5:
+				var st := _mesh(_cyl(0.045, 0.85), bm)
+				st.position = Vector3(float(k % 3 - 1) * 0.07, 0.3, float(k / 3) * 0.08 - 0.04)
+				st.rotation = Vector3(PI * 0.5 + 0.05 * float(k), 0.12 * float(k), 0.0)
+				n.add_child(st)
+			var band := _mesh(_cyl(0.11, 0.06), _mat(pal.col("terrain_loam"), 0.9, 0.0))
+			band.rotation.x = PI * 0.5
+			band.position = Vector3(0.0, 0.3, 0.0)
+			n.add_child(band)
 		"pellet":
 			var tint: Color = pal.col(tables.sprig(o.pellet_type).colour_key) if not o.pellet_type.is_empty() else pal.col("pellet_body")
 			var disc := _mesh(_cyl(o.radius, 0.22), _mat(pal.col("pellet_body"), 0.7, 0.0))
@@ -1493,6 +1629,16 @@ func _sync_enemies(w: SimWorld, alpha: float, t: float, dt: float) -> void:
 				else:
 					body.rotation.z = sin(t * 12.0 + float(e.id)) * 0.08 * gait
 					body.position.y = absf(sin(t * 12.0 + float(e.id))) * 0.06 * gait
+		# waking: it stretches tall and shakes the sleep off
+		var was: int = int(_prev_estate.get(e.id, e.state))
+		if was == Entities.Enemy.State.SLEEP and e.state != Entities.Enemy.State.SLEEP:
+			_woke_at[e.id] = t
+		_prev_estate[e.id] = e.state
+		var since_wake: float = t - float(_woke_at.get(e.id, -10.0))
+		if since_wake < 0.6:
+			var wf: float = 1.0 - since_wake / 0.6
+			body.scale *= Vector3(1.0 - 0.08 * wf, 1.0 + 0.2 * wf, 1.0 - 0.08 * wf)
+			body.rotation.z += sin(since_wake * 38.0) * 0.1 * wf
 		# a wound: it squashes and recoils, then recovers
 		var since_hit: float = t - float(_hit_at.get(e.id, -10.0))
 		if since_hit < 0.22:
@@ -1699,7 +1845,7 @@ func _stalker(body: Node3D, et: Types.EnemyType, tint: Color) -> void:
 	torso.position.y = et.height * 0.55
 	body.add_child(torso)
 	for sx: float in [-0.2, 0.2]:
-		var eye := _mesh(_ico(0.07), _mat(pal.col("enemy_night_eye"), 0.3, 0.0, pal.col("enemy_night_eye"), 4.0))
+		var eye := _mesh(_ico(0.1), _mat(pal.col("enemy_night_eye"), 0.3, 0.0, pal.col("enemy_night_eye"), 7.0))
 		eye.position = Vector3(sx, et.height * 0.7, et.radius * 0.7)
 		body.add_child(eye)
 	for i: int in 4:

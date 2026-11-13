@@ -346,10 +346,24 @@ func _process(delta: float) -> void:
 		var t: Types.SprigType = tables.sprig(k.selected_type)
 		var target: Vector3 = sim.ground(Throw.clamp_target(kp, cursor, t.throw_range))
 		var total: float = SquadSystem.flight_time(sim, t)
-		fx.arc(Throw.arc_points(kp + Vector3(0.0, 1.0, 0.0), target, total, tables.wn("squad", "throw_gravity", 22.0)), true)
+		fx.arc(Throw.arc_points(kp + Vector3(0.0, 1.0, 0.0), target, total, tables.wn("squad", "throw_gravity", 22.0)), true, _lands_on_task(target))
 	else:
 		fx.arc(PackedVector3Array(), false)
 	hud.update(sim, fx.notes(), cursor)
+
+
+## True when a sprig landing at p would have something to do there: an enemy, a load, a closed gate.
+func _lands_on_task(p: Vector3) -> bool:
+	for e: Entities.Enemy in sim.enemies:
+		if e.state != Entities.Enemy.State.DEAD and e.state != Entities.Enemy.State.BURROW and SimWorld.flat_dist(p, e.pos) <= sim.enemy_type(e).radius + 0.6:
+			return true
+	for o: Entities.WorldObject in sim.objects:
+		if not o.taken and SimWorld.flat_dist(p, o.pos) <= o.radius + 0.9:
+			return true
+	for g: Entities.Gate in sim.gates:
+		if not g.open and SimWorld.flat_dist(p, g.pos) <= g.width * 0.5 + 0.8:
+			return true
+	return false
 
 
 func _update_cursor() -> void:
@@ -397,6 +411,8 @@ func shot_pose(name: String) -> void:
 			sim.clock.time = sim.clock.day_seconds + 10.0
 		"whistle":
 			_shot_whistle = true
+		"village":
+			_shot_village()
 		"run":
 			_shot_run()
 		"swing":
@@ -419,6 +435,22 @@ func shot_pose(name: String) -> void:
 			if name.begins_with("region:"):
 				_shot_whistle = false
 				_shot_to_region(name.substr(7))
+
+
+## Shot seam: a Hold with four posts up, a fifth half-built, bundles lying about, the hearth fed.
+func _shot_village() -> void:
+	_shot_move = Vector3.ZERO
+	_shot_swing = false
+	_shot_whistle = false
+	sim.enemies.clear()
+	for i: int in 13:
+		var o: Entities.WorldObject = sim.spawn_object("stalk_bundle", sim.hold.pos)
+		CarrySystem._finish(sim, o)
+	sim.village.fuel = Village.FUEL_MAX
+	sim.spawn_object("stalk_bundle", sim.hold.pos + Vector3(3.0, 0.0, 7.0))
+	sim.spawn_object("stalk_bundle", sim.hold.pos + Vector3(5.0, 0.0, 6.0))
+	_shot_stand(sim.hold.pos + Vector3(0.0, 0.0, 4.0), PI, 16.0)
+	sim.clock.time = sim.clock.day_seconds - 60.0
 
 
 ## Shot seam: he runs across open ground with the squad strung out behind him.

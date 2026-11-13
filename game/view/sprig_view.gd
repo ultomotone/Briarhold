@@ -15,6 +15,8 @@ var _shader: Shader
 var _yaw: Dictionary = {} # id -> displayed facing (eased toward the sim's)
 var _born: Dictionary = {} # id -> time first drawn (the pluck pop)
 var _primed: bool = false
+var _prev_state: Dictionary = {} # id -> last state, to see who was just called
+var _called_at: Dictionary = {} # id -> time its "called" flash begins (a wave, by distance)
 
 
 func build(p: PaletteData, t: ContentTables) -> void:
@@ -87,6 +89,10 @@ func update(w: SimWorld, alpha: float, selected: String, delta: float, now: floa
 			# one forward flip over the arc
 			var fu: float = clampf(s.fl_t / maxf(0.01, s.fl_total), 0.0, 1.0)
 			xf.basis = xf.basis * Basis(Vector3.RIGHT, -fu * TAU)
+		# whistled back into the squad: a flash rolls out from him by distance
+		if _primed and s.state == Entities.Sprig.State.FOLLOW and int(_prev_state.get(s.id, s.state)) != Entities.Sprig.State.FOLLOW:
+			_called_at[s.id] = now + minf(0.5, SimWorld.flat_dist(s.pos, w.knight.pos) * 0.045)
+		_prev_state[s.id] = s.state
 		var mm: MultiMesh = mi.multimesh
 		mm.set_instance_transform(i, xf)
 		var col := Color(1.0, 1.0, 1.0, 1.0)
@@ -104,6 +110,10 @@ func update(w: SimWorld, alpha: float, selected: String, delta: float, now: floa
 			col = Color(1.2, 1.2, 1.2, 1.0)
 		elif s.state == Entities.Sprig.State.IDLE:
 			col = Color(0.88, 0.88, 0.88, 1.0)
+		var since_call: float = now - float(_called_at.get(s.id, -10.0))
+		if since_call >= 0.0 and since_call < 0.35:
+			var fl: float = 1.0 - since_call / 0.35
+			col = Color(col.r + 1.1 * fl, col.g + 1.1 * fl, col.b + 0.7 * fl, 1.0)
 		mm.set_instance_color(i, col)
 		# walk cycle strength from how fast it actually moved this tick, not from its state
 		var d: Vector3 = s.pos - s.prev
@@ -124,6 +134,8 @@ func update(w: SimWorld, alpha: float, selected: String, delta: float, now: floa
 				keep_b[s.id] = _born[s.id]
 		_yaw = keep
 		_born = keep_b
+		_prev_state = {}
+		_called_at = {}
 	for id: String in _mm.keys():
 		var mi: MultiMeshInstance3D = _mm[id]
 		mi.multimesh.visible_instance_count = int(counts.get(id, 0))

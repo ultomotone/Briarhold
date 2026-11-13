@@ -288,7 +288,7 @@ func reset() -> void:
 func handle(ev: Dictionary) -> void:
 	match str(ev["kind"]):
 		"dusk_warning":
-			_show_banner("Dusk soon", 4.0)
+			_show_banner("Dusk soon: about %d stalkers tonight" % int(ev.get("count", 0)), 5.0)
 		"night":
 			_show_banner("Night", 4.0)
 		"dawn":

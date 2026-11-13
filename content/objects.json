@@ -82,6 +82,17 @@
       "set": "locks"
     },
     {
+      "id": "stalk_bundle",
+      "name": "Stalk bundle",
+      "kind": "stalk",
+      "weight": 1,
+      "max_carriers": 2,
+      "seeds_match": 0,
+      "seeds_other": 0,
+      "value": 0,
+      "radius": 0.35
+    },
+    {
       "id": "heartroot",
       "name": "Heartroot",
       "kind": "heartroot",

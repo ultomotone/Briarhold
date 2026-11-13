@@ -55,6 +55,8 @@ var lost_tonight: int = 0
 var lost_total: int = 0
 var last_night_report: Dictionary = {}
 var nav_dirty: bool = true
+var village: Village = Village.new()
+var bundle_timer: float = 0.0
 
 
 func _init(tables: ContentTables, world_seed: int) -> void:
@@ -97,7 +99,10 @@ func step(cmd: Commands, dt: float) -> void:
 	tick += 1
 	_begin_tick()
 	for ev: String in clock.advance(dt):
-		events.push(ev, {"day": clock.day})
+		var data: Dictionary = {"day": clock.day}
+		if ev == "dusk_warning":
+			data["count"] = EnemySystem.raid_size(self) # the night's raid, told before it comes
+		events.push(ev, data)
 		if ev == "night":
 			EnemySystem.on_night(self)
 		elif ev == "dawn":
@@ -110,6 +115,7 @@ func step(cmd: Commands, dt: float) -> void:
 	HoldSystem.step(self, dt)
 	FieldSystem.step(self, dt)
 	CampSystem.step(self, cmd, dt)
+	VillageSystem.step(self, dt)
 	if tick % 15 == 0:
 		_discover()
 	_end_tick()

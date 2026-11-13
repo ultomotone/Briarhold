@@ -74,12 +74,18 @@ static func destination(w: SimWorld, o: Entities.WorldObject) -> Vector3:
 		var sh: Entities.Shrine = w.shrine_for(o.dest_type)
 		if sh != null:
 			return sh.pos
+	if o.kind == "stalk":
+		var i: int = VillageSystem.site_for(w, o.pos)
+		if i >= 0:
+			return w.village.posts[i]["pos"]
 	return w.ground(w.hold.pos)
 
 
 static func arrive_radius(w: SimWorld, o: Entities.WorldObject) -> float:
 	if (o.kind == "pellet" or o.kind == "corpse") and w.shrine_for(o.dest_type) != null:
 		return 1.6 + o.radius
+	if o.kind == "stalk":
+		return 1.0 + o.radius
 	return w.hold.radius * 0.45
 
 
@@ -268,6 +274,8 @@ static func _finish(w: SimWorld, o: Entities.WorldObject) -> void:
 			h.cap += h.cap_per_heartroot
 			h.heartroots += 1
 			text = "Heartroot: field cap %d" % h.cap
+		"stalk":
+			text = VillageSystem.deliver(w, o)
 		"shrine":
 			var sh: Entities.Shrine = w.root_shrine(o.shrine_type, o.pos)
 			var rooted: PackedStringArray = w.deltas["rooted"]

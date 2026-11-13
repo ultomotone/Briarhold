@@ -4,7 +4,7 @@
 class_name Migrate
 extends RefCounted
 
-const CURRENT: int = 3
+const CURRENT: int = 4
 const KEY: String = "briarhold:save" # the slot file's identity line; never changes
 
 
@@ -17,6 +17,8 @@ static func run(doc: Dictionary) -> Dictionary:
 		d = _to_v2(d)
 	if v < 3:
 		d = _to_v3(d)
+	if v < 4:
+		d = _to_v4(d)
 	d["schemaVersion"] = CURRENT
 	d["key"] = KEY
 	return d
@@ -70,6 +72,15 @@ static func _to_v2(d: Dictionary) -> Dictionary:
 ## v3 (2026-10-20): campsites. Which camp the Hold stands at ("home" is the origin).
 static func _to_v3(d: Dictionary) -> Dictionary:
 	_default(d, "camp", "home")
+	return d
+
+
+## v4 (2026-11-13): the village. Posts raised or in progress, and the fuel in the hearth.
+static func _to_v4(d: Dictionary) -> Dictionary:
+	_default(d, "village", {})
+	var vl: Dictionary = d["village"]
+	_default(vl, "posts", [])
+	_default(vl, "fuel", 0.0)
 	return d
 
 

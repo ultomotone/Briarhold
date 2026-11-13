@@ -494,9 +494,36 @@ static func _follow(w: SimWorld, s: Entities.Sprig, swarm_at: Vector3, dt: float
 	speed *= 1.0 + clampf((gap - w.content.wn("squad", "catch_up_from", 2.5)) / w.content.wn("squad", "catch_up_span", 5.0), 0.0, 1.0) * w.content.wn("squad", "catch_up_bonus", 0.8)
 	if d > 0.21:
 		# face the way it walks, but not for the last little shuffle: that reads as twitching
+		var aim: Vector3 = s.smooth_target
+		var probing: bool = s.stuck_t > 0.5
+		if probing:
+			# boxed in (a tipped pot, a hollow log, a ring of stones): probe other headings, wider
+			# and wider, until real headway comes back. No route is planned; it feels its way out.
+			var phase: int = int(s.stuck_t / 0.9)
+			var ang: float = deg_to_rad(70.0 + 40.0 * float((phase / 2) % 3)) * (1.0 if (phase + s.id) % 2 == 0 else -1.0)
+			var dir: Vector3 = s.smooth_target - s.pos
+			dir.y = 0.0
+			aim = s.pos + dir.normalized().rotated(Vector3.UP, ang) * 3.0
 		if d > 0.4:
-			s.yaw = SimWorld.yaw_toward(s.pos, s.smooth_target, s.yaw)
-		s.pos = w.step_toward(s.pos, s.smooth_target, minf(speed, d / dt * 0.5 + 0.5), dt, 0.2)
+			s.yaw = SimWorld.yaw_toward(s.pos, aim, s.yaw)
+		s.pos = w.step_toward(s.pos, aim, minf(speed, d / dt * 0.5 + 0.5), dt, 0.2)
+		# headway is progress toward where it wants to be, not distance covered: sliding along a
+		# wall covers ground and gets nowhere
+		var made: float = d - SimWorld.flat_dist(s.pos, s.smooth_target)
+		if probing:
+			s.stuck_t += dt
+			var toward: Vector3 = s.smooth_target - s.pos
+			toward.y = 0.0
+			toward = toward.normalized()
+			var open_ahead: bool = not w.blocked(s.pos + toward * 0.7, 0.25) and not w.blocked(s.pos + toward * 1.6, 0.25)
+			if d < s.stuck_best - 2.0 or s.stuck_t > 4.0 or (open_ahead and s.stuck_t > 1.0):
+				s.stuck_t = 0.0 # out, or the way ahead is open again: give the straight line another go
+		elif d > 1.5 and made < speed * dt * 0.25:
+			s.stuck_t += dt
+			if s.stuck_t > 0.5:
+				s.stuck_best = d
+		elif made > speed * dt * 0.5:
+			s.stuck_t = maxf(0.0, s.stuck_t - dt * 3.0)
 	else:
 		# settled: turn, slowly, to face where he faces
 		s.yaw = lerp_angle(s.yaw, k.yaw, clampf(dt * 3.0, 0.0, 1.0))

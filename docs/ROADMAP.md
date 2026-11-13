@@ -41,32 +41,59 @@ seconds of play.
   deliver, wake grub, survive dusk) that fails on any stuck sprig or a knight outside bounds.
 - [ ] S002 Sprig arrival: followers slow and settle into slots instead of jittering; idle sprigs
   breathe and look around on their phase.
-- [ ] S003 Throw feel: a held Space aims, release throws; the arc disc turns amber when it would
+- [x] S003 Throw feel: a held Space aims, release throws; the arc disc turns amber when it would
   land on a task (enemy, load, gate).
-- [ ] S004 Whistle feel: ring grows with a soft pulse, sprigs answer in a wave by distance, the
+- [x] S004 Whistle feel: ring grows with a soft pulse, sprigs answer in a wave by distance, the
   sound-less "called" flash on each sprig.
-- [ ] S005 Carry legibility: a count over a load ("3 / 6") and a faint ground line along its path.
-- [ ] S006 Grub legibility: the sleeping breath, the wake stretch, the mouth opening through the
+- [x] S005 Carry legibility: a count over a load ("3 / 6") and a faint ground line along its path.
+- [ ] S006 (wake stretch done) Grub legibility: the sleeping breath, the wake stretch, the mouth opening through the
   telegraph, the shake with sprigs flung along real arcs.
 - [x] S007 Knight feel: sword trail, a short step into the swing, hit-stop of two frames on
   contact, backstrike flash.
-- [ ] S008 The night made visible: stalker eyes at the rim before they close, the ring glowing
+- [x] S008 The night made visible: stalker eyes at the rim before they close, the ring glowing
   brighter as dusk falls, a dusk banner with the count coming.
 - [x] S009 Camera: smooth follow lead in the movement direction, a small pull-back when the squad
   spreads, the 45° turns eased.
 - [ ] S010 Minimap top-right: the field as a fog-of-war disc that fills in as he walks; shrines,
   Hold, known gates and mouths as marks. First pass in S000e.
 
+## Arc 1c — The owner pass (2026-11-13), in the order to take them
+
+- [ ] S040 Gnome character: a goofier, bouncier walk; the sword sheathed until a beast is near or he
+  strikes (drawn with a flourish); idle quirks (scratches the beard, looks at the cap, yawns,
+  stretches). The same idea for sprigs: roaming quirks by personality.
+- [ ] S041 Home screen: the title over a live, slow camera pan around Briarhold's landscape.
+- [ ] S042 Overlays and the tutorial: the key hints leave the screen into a Tutorial menu item (title
+  and pause) with a key legend; the HUD panels get a considered pass.
+- [ ] S043 Which sprig does what: a role mark per type on the sprig and on the chip (carry, dig, fly,
+  swim, burn, shock), and a builder role for the village (builders raise posts and tend the hearth).
+- [ ] S044 Elevation: taller hills, valleys and ridges, and the far distance fading in (fog and
+  detail by distance) instead of ending at the edge.
+- [ ] S045 Third-person camera: a key toggles a low follow camera behind him; the orbit pitch reaches
+  lower than it does now.
+- [ ] S046 Zones: the 500 m map in a grid of zones (about 64 to 100 m), each drawn and simulated at
+  a detail by distance from him, each with its own roster and set pieces.
+- [ ] S047 Climate fauna and wandering: creatures native to snow, sand and jungle; beasts roam
+  between places and are not fixed; the field should feel a little less safe than it is.
+- [ ] S048 Bosses with a purpose: each guards something (a gate, a relic, a shrine) or pays a bounty
+  when felled; bosses have levels.
+- [ ] S049 A range of night creatures by day count and climate, not only the one stalker.
+- [ ] S050 Levels: the gnome levels up; each sprig has a personality and levels; the camp has levels
+  (fences, watch posts, stronger posts).
+- [ ] S051 Game overlays worth tracking: a threat forecast for tonight, a squad roster with roles
+  and personalities, a bounty board, a while-away report, personal bests.
+- [ ] S052 Sound: footsteps, sword, whistle, weather, a night track. Licence-clean sources only.
+
 ## Arc 1b — The village (owner ask, 2026-09-02: "build the village, defend that little area")
 
-- [ ] S010b Build tasks: a `task` object kind (power = Σ strength, a goal, speed above goal).
+- [x] S010b Build tasks: a `task` object kind (power = Σ strength, a goal, speed above goal).
   First build: a palisade post at the ring from three stalk bundles carried by sprigs; a built
   post is an obstacle the navmesh respects and stalkers must go around or chew through.
-- [ ] S010c The hearth: the cairn becomes a hearth that sprigs feed with carried kindling; a fed
+- [x] S010c The hearth: the cairn becomes a hearth that sprigs feed with carried kindling; a fed
   hearth widens the safe ring a little and lights it at night.
 - [ ] S010d Standing work at the Hold: dismissed sprigs inside the ring take village jobs on
   their own (mend a post, tend the seedbed, stack stalks) and are visibly busy.
-- [ ] S010e Raiders target the village: stalkers chew posts and try to snuff the hearth; the
+- [ ] S010e (chewing posts and the morning tally done) Raiders target the village: stalkers chew posts and try to snuff the hearth; the
   morning tally lists what was damaged; sprigs rebuild from the stack.
 - [ ] S010f The hut: a sprig-built hut beside the shrine; sprigs inside it at night are safe
   and it is where inside-storage lives visibly (open the door: they pour out).

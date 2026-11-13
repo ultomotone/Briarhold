@@ -11,6 +11,8 @@ static func step(w: SimWorld, dt: float) -> void:
 			continue
 		var t: Types.EnemyType = w.enemy_type(e)
 		e.strike_t += dt
+		if e.night:
+			VillageSystem.chew(w, e, dt)
 		if e.state == Entities.Enemy.State.FROZEN:
 			# frozen solid: no moving, no biting, no shaking; sprigs on it keep hitting
 			e.timer -= dt
@@ -633,5 +635,6 @@ static func on_dawn(w: SimWorld) -> void:
 		if e.night and e.state != Entities.Enemy.State.DEAD:
 			e.state = Entities.Enemy.State.RETREAT
 			gone += 1
-	w.last_night_report = {"day": w.clock.day - 1, "lost": w.lost_tonight, "stalkers": gone}
+	w.last_night_report = {"day": w.clock.day - 1, "lost": w.lost_tonight, "stalkers": gone, "posts": w.village.posts_lost_tonight}
+	w.village.posts_lost_tonight = 0
 	w.events.push("morning", w.last_night_report.duplicate())

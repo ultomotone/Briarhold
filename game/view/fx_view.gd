@@ -243,12 +243,21 @@ func handle(ev: Dictionary) -> void:
 			pass
 		"gate_opened":
 			_note("The bramble gate falls")
+		"post_built":
+			_note("A post stands on the ring")
+			_puff(ev["pos"] + Vector3(0.0, 0.5, 0.0), Color(0.8, 0.7, 0.45, 0.6), 0.3, 2.0, Vector3(0.0, 0.6, 0.0), 0.5)
+		"post_chewed":
+			_note("A stalker chewed through a post")
+			spark_burst(ev["pos"] + Vector3(0.0, 0.8, 0.0), Color(0.7, 0.45, 0.2), 10, 3.5)
+		"hearth_fed":
+			spark_burst(ev["pos"] + Vector3(0.0, 2.7, 0.0), Color(1.0, 0.6, 0.2), 10, 3.0)
 		"dusk_warning":
-			_note("Dusk soon. The Hold's ring is safe ground.")
+			_note("Dusk soon: about %d stalkers tonight. The Hold's ring is safe ground." % int(ev.get("count", 0)))
 		"night":
 			_note("Night. Something is out there.")
 		"morning":
-			_note("Morning. Lost in the night: %d" % int(ev["lost"]))
+			var posts_lost: int = int(ev.get("posts", 0))
+			_note("Morning. Lost in the night: %d%s" % [int(ev["lost"]), (", posts chewed through: %d" % posts_lost) if posts_lost > 0 else ""])
 		"raid":
 			_note("%d stalkers at the rim" % int(ev["count"]))
 		"knight_down":
@@ -383,12 +392,21 @@ func whistle(pos: Vector3, radius: float, on: bool) -> void:
 	_whistle.visible = on
 	if on:
 		_whistle.global_position = pos + Vector3(0.0, 0.12, 0.0)
-		_whistle.scale = Vector3(radius, 1.0, radius)
+		# a soft pulse breathes through the ring while it is held
+		var pulse: float = 1.0 if reduced_motion else 1.0 + 0.04 * sin(Time.get_ticks_msec() * 0.012)
+		_whistle.scale = Vector3(radius * pulse, 1.0, radius * pulse)
+		var wm: StandardMaterial3D = _whistle.material_override
+		wm.emission_energy_multiplier = 2.0 + (0.0 if reduced_motion else 0.8 * sin(Time.get_ticks_msec() * 0.012))
 
 
-func arc(points: PackedVector3Array, on: bool) -> void:
+## hot: the throw would land on something to do (a beast, a load, a gate): the mark turns amber.
+func arc(points: PackedVector3Array, on: bool, hot: bool = false) -> void:
 	_arc.visible = on
 	_arc_disc.visible = on
+	var dm: StandardMaterial3D = _arc_disc.material_override
+	var base: Color = Color(1.0, 0.72, 0.2) if hot else pal.col("arc_line")
+	dm.albedo_color = Color(base.r, base.g, base.b, 0.85 if hot else 0.7)
+	(_arc.material_override as StandardMaterial3D).albedo_color = base
 	_arc_mesh.clear_surfaces()
 	if not on or points.size() < 2:
 		return

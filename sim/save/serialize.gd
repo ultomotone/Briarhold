@@ -46,6 +46,7 @@ static func to_doc(w: SimWorld, now_unix: int) -> Dictionary:
 		"lost_total": w.lost_total,
 		"discovered": Array(w.discovered),
 		"camp": w.camp_id,
+		"village": _village_doc(w.village),
 	}
 
 
@@ -119,9 +120,30 @@ static func from_doc(tables: ContentTables, raw: Dictionary) -> SimWorld:
 	if not cp.is_empty():
 		w.camp_id = str(cp["id"])
 		w.hold.pos = w.ground(cp["pos"])
+	_village_from(w, doc["village"])
 	w._end_tick()
 	w.nav_dirty = true
 	return w
+
+
+static func _village_doc(v: Village) -> Dictionary:
+	var posts: Array = []
+	for p: Dictionary in v.posts:
+		var at: Vector3 = p["pos"]
+		posts.append({"x": snappedf(at.x, 0.01), "z": snappedf(at.z, 0.01), "p": int(p["progress"]), "b": bool(p["built"]), "hp": snappedf(float(p["hp"]), 0.1)})
+	return {"posts": posts, "fuel": snappedf(v.fuel, 0.1)}
+
+
+static func _village_from(w: SimWorld, doc: Dictionary) -> void:
+	w.village = Village.new()
+	w.village.fuel = float(doc.get("fuel", 0.0))
+	for row: Variant in doc.get("posts", []):
+		var r: Dictionary = row
+		var p: Dictionary = {"pos": w.ground(Vector3(float(r["x"]), 0.0, float(r["z"]))), "progress": int(r["p"]), "built": bool(r["b"]), "hp": float(r["hp"]), "ob": -1}
+		if bool(p["built"]):
+			p["ob"] = w.obstacles.size()
+			w.obstacles.append({"pos": p["pos"], "r": 0.5, "h": 1.6, "kind": "post"})
+		w.village.posts.append(p)
 
 
 static func _int_map(v: Variant) -> Dictionary:

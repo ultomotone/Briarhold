@@ -1,5 +1,34 @@
 # CHANGELOG — decisions with reasoning, newest first
 
+## 2026-11-13 — S000i: unstick, the night made visible, feel, legibility, the village begun (owner-present session)
+
+His ask: do all of it. Done below; what is not done is named.
+
+- **Followers find their way out** (`squad_system.gd`). A follower that makes no headway toward a far
+  slot probes wider and wider headings until it does, and goes back to the straight line once the
+  way ahead is open. No route is planned. Test: a sprig in a three-walled cup of stones with the
+  gnome behind the back wall comes out and reaches him. (The harness still keeps clear of pot loads.)
+- **S008, the night made visible.** The dusk warning now says how many stalkers are coming
+  ("about 2 stalkers tonight", the raid size, told before it comes). The Hold's ring, safe ring
+  and cairn light brighten as the dark comes on. Stalker eyes are bigger and hotter.
+- **S003, S004.** The throw mark turns amber when the sprig would land on a beast, a load or a gate.
+  The whistle ring breathes while held, and each sprig it calls flashes in a wave rolling out by
+  distance from him. Input is unchanged (Space still throws on press and repeats on hold).
+- **S005, S006 (part).** A load being lifted shows its strength against its weight ("3 / 6", green
+  once it moves) and a faint line along the route home. A sleeping beast that wakes stretches and
+  shakes. Not done: the mouth opening through the telegraph and the shake's flung arcs.
+- **The village, stage one (S010b, S010c, save v4).** Eight post sites ring the Hold. Stalk bundles
+  appear near it every 40 s (up to 3 loose) and idle sprigs carry them: three raise a post, which
+  becomes an obstacle (and the navmesh follows); with every post up, bundles feed the hearth as
+  kindling. A fed hearth burns down at night and widens the safe ring by up to 2.5 m; the cairn
+  light follows its fuel. Stalkers that reach a post chew it (9 per second against 60); a chewed post
+  becomes a site again and the morning line counts the posts lost. Save v4 adds `village` (posts and
+  fuel) with an idempotent migration and a golden fixture (`save-v4.json`). Nine tests.
+- **Not done:** S010d (idle sprigs taking village jobs by themselves), S010e's hearth-snuffing, S010f
+  (the hut). Stage two. Nothing here is hand-played; the village shot was read, the loop was not walked.
+
+**Gate.** import, check, 111 tests (was 101), seventeen shots read (new: village).
+
 ## 2026-11-13 — S000h: weight, motion and a playtest harness (owner-present session)
 
 His ask: continue on graphics, the player's and the beasts' motion, the physics, fixing bugs, a

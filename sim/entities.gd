@@ -61,6 +61,8 @@ class Sprig:
 	var hazard_id: String = ""
 	var stun: float = 0.0
 	var idle_scan: int = 0
+	var stuck_best: float = 0.0
+	var stuck_t: float = 0.0 # seconds a follower has made no headway toward a far slot (transient)
 
 
 class Sprout:

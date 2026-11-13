@@ -100,9 +100,23 @@ Standing test: could a player who never read a design document work out what thi
   a camera with lead and shake, impact effects, a graded look with wind, and a playtest harness
   that found the squad being shed on any long walk (fixed).
 
+- 2026-11-13, after S000h and S000i: "I love the updates. The camera and the weather are very cool.
+  The main guy should walk a little more funny and goofy. Make the overlays very cool; hide how the
+  keys work in a menu with a tutorial item and a key legend. A home screen where the camera slowly
+  pans around Briarhold. The gnome should not always have the sword out; roaming quirks for him and
+  the sprigs; sound later. More elevation in the landscape, with the distance slowly rendering in;
+  can I drag the camera behind him for a third-person view; organise the map into zones to save on
+  rendering and put more going on per zone. More climate-specific creatures. Bosses either guard
+  something or pay a huge bounty. Game-specific overlays worth tracking. The camp needs levels:
+  fences, stronger defence. Night creatures should be a range, not one. Level the gnome, the
+  sprigs (each with a personality), and bosses. Creatures wander, they are not fixed in place, and
+  it should feel a little more unsafe than it is. Builder sprigs. It is unclear which sprig does
+  what." Roadmap Arc 1c holds each of these as a step. Keep: the camera and the weather.
+
 ## Keep — proven, protect it
 
 - The direction of the slice (2026-09-02): gnome, sprigs, the Hold, the soft night.
+- The camera (lead, shake, orbit) and the weather and air (2026-11-13: "very cool").
 
 ## Watch — mixed signal, needs another look
 

@@ -6,11 +6,9 @@ version or kill it.
 
 ## Open threads
 
-- **Follower pathing.** Followers steer straight at their slot, so a squad inside anything
-  concave (tipped pots, hollow logs) cannot walk out and is leashed to idle. Finish condition:
-  a follower stuck more than a second with a far slot takes a route (the navmesh the carriers
-  already use, or a wall-follow detour), and the harness may pick loads in pots again.
-  Budget: one run. Opened 2026-11-13.
+- **The village, stage two.** Open: S010d idle sprigs taking village jobs on their own, S010e
+  hearth-snuffing, S010f the hut. Finish condition: a Hold that runs itself through a night
+  without him touching it. Budget: two runs. Opened 2026-11-13.
 
 ## Someday
 

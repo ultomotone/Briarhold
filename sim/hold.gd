@@ -7,6 +7,7 @@ extends RefCounted
 var pos: Vector3 = Vector3.ZERO
 var radius: float = 9.0
 var safe_radius: float = 14.0
+var safe_bonus: float = 0.0 # metres a fed hearth adds to the safe ring (VillageSystem)
 var cap: int = 20
 var cap_per_heartroot: int = 10
 var stored: Dictionary = {} # type_id -> int, sprigs kept inside when the field is full
@@ -84,7 +85,7 @@ func total() -> int:
 func in_safe(p: Vector3) -> bool:
 	var d: Vector3 = p - pos
 	d.y = 0.0
-	return d.length() <= safe_radius
+	return d.length() <= safe_radius + safe_bonus
 
 
 func in_hold(p: Vector3) -> bool:
