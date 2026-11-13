@@ -4,7 +4,7 @@
 class_name SprigView
 extends Node3D
 
-const MAX_PER_TYPE: int = 128
+const MAX_PER_TYPE: int = 256 # a Heartroot widens the field by 10; a type past this would silently not draw
 
 var pal: PaletteData
 var tables: ContentTables
@@ -428,6 +428,10 @@ void vertex() {
 		VERTEX.x *= mix(1.0, 0.35, f);
 		VERTEX.z -= abs(VERTEX.x) * 0.5 * f;
 	}
+	// leaning into the run: the higher up, the further forward, and the stem trails behind it
+	float lean = moving * 0.22;
+	VERTEX.z += lean * clamp(VERTEX.y, 0.0, 1.8) * 0.42;
+	VERTEX.y -= lean * clamp(VERTEX.y, 0.0, 1.8) * 0.06;
 	VERTEX.y += moving * abs(step_) * 0.045;
 	if (buried > 0.5) {
 		// a sprout is the stem and its top, out of the ground
@@ -464,5 +468,8 @@ void fragment() {
 	ALBEDO = col * COLOR.rgb;
 	ROUGHNESS = rough;
 	SPECULAR = spec;
+	// a soft rim of light, so a small body reads against any ground
+	RIM = 0.45;
+	RIM_TINT = 0.5;
 }
 """

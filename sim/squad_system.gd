@@ -488,6 +488,10 @@ static func _follow(w: SimWorld, s: Entities.Sprig, swarm_at: Vector3, dt: float
 	var a: float = clampf(dt / maxf(0.02, s.lag), 0.0, 1.0)
 	s.smooth_target = s.smooth_target.lerp(desired, a)
 	var d: float = SimWorld.flat_dist(s.pos, s.smooth_target)
+	# a follower that has fallen behind runs to catch up. Sprigs walk slower than he does, so a
+	# long march used to strand the whole squad past the leash; now they close the gap.
+	var gap: float = SimWorld.flat_dist(s.pos, desired)
+	speed *= 1.0 + clampf((gap - w.content.wn("squad", "catch_up_from", 2.5)) / w.content.wn("squad", "catch_up_span", 5.0), 0.0, 1.0) * w.content.wn("squad", "catch_up_bonus", 0.8)
 	if d > 0.21:
 		# face the way it walks, but not for the last little shuffle: that reads as twitching
 		if d > 0.4:

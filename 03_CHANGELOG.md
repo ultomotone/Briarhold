@@ -1,5 +1,61 @@
 # CHANGELOG — decisions with reasoning, newest first
 
+## 2026-11-13 — S000h: weight, motion and a playtest harness (owner-present session)
+
+His ask: continue on graphics, the player's and the beasts' motion, the physics, fixing bugs, a
+big push shaped by how he plays (weighted ability combat, visible damage math, min-maxing, wants
+a grounded read over cute). Also closes roadmap S001, S007 and S009, which this work covers.
+
+- **He has weight.** The sim keeps his velocity now (`knight.vel`, not saved): he accelerates
+  into a walk (46 m/s squared), coasts a step when the key comes up (60 m/s squared), slows to 0.55
+  while swinging and steps 4.2 m/s into the cut (all in `content/world.json`, `knight`). He
+  slides along a stone rather than pushing into it, and a click-walk eases off over the last
+  metre. Five tests: ramp, coast, lunge, stone, determinism.
+- **A rebuilt gnome animation** (`knight_view.gd`), driven by that velocity: leans into a run and
+  banks into a turn; strides at the pace he really travels with a dust puff on each footfall;
+  the shield arm swings against the stride; the head turns on its own pivot and he glances about
+  when he stands; the cap and the beard follow through on springs (they overshoot, then settle);
+  a breath at rest. The swing coils back, cuts fast, follows through, with the body twisting
+  and a trail of light hanging in the air where the blade passed. A hit on him rocks him back.
+- **Hits have weight.** A landed sword blow holds the sim for 0.05 s (0.08 on a backstrike; the
+  view shows the held state, no sliding), thumps the camera, and throws sparks; the beast
+  flinches (squash and recoil, 0.2 s); numbers pop in and backstrikes and big hits print larger.
+  The hold is the driver skipping sim steps, so the sim stays deterministic.
+- **A camera with a body.** It leads along his run (up to 2.4 m, slow to build and to release),
+  widens a touch at speed and when the squad strays, and shakes on trauma (hit on him, slams,
+  eruptions, a felled beast near him), decaying fast. Reduced motion turns all of it off.
+- **Impact FX.** Sparks, expanding shockwave rings for stomps and eruptions, dust kicked from
+  the ground colour, a throw puff; pools are larger (48 puffs, was 12, and the oldest is reused
+  instead of dropping the new one).
+- **Look.** A cool-shadow, warm-highlight grade (a gradient LUT; subtle), a stronger sun in the
+  haze, a soft vignette that deepens at night and a red edge that flashes when he is hit and
+  pulses at low health (`screen_fx.gd`, between the world and the HUD), a thin rim of light on
+  the gnome and every sprig so small bodies read on any ground, wind through the grass and the
+  scatter (one shared gust rolling across the field, a flutter on top; roots stay planted), and
+  sprigs lean into a run. The bottom-left log sits on a dark plate that fits its lines; white
+  text had disappeared into bright grass, and the label was too short for six wrapped notes.
+- **Bugs found and fixed.**
+  - *The squad was shed on any long walk.* Sprigs walk 4.1 to 4.8 m/s, he walks 5.6, so a march
+    of ~20 s left them past the 18 m leash and the leash dropped them all to idle. Followers
+    now close a gap faster the farther behind they are (up to 1.8 times; `catch_up_*` in
+    `squad`). Found by the new harness: the squad was 0 of 12 after one loop of the field.
+  - Sprigs past 128 of one type would not draw; the cap is 256.
+- **S001, the playtest harness** (`tests/unit/test_playtest.gd`, in the gate): a scripted run
+  per seed (pluck, walk to a load, throw, wait, whistle, a long loop of the field with swings,
+  stand still, dusk at the Hold) that fails on a NaN, a body outside the field, the gnome or a
+  follower inside a stone, a sprig under the world, a squad shed on the march, or a follower
+  stranded beside a standing gnome. Two seeds, about 20 s.
+- **Known limits, logged, not fixed.** Followers steer in straight lines with no pathing, so a
+  squad thrown into something concave (a tipped flower pot, a hollow log) cannot walk back out
+  and is leashed to idle; the harness keeps clear of those loads. Sprigs thrown behind a closed
+  gate cannot leave by design. (Workbench.)
+- **Environment note.** This machine has no Godot 4.8 beta in `%USERPROFILE%\Tools` and its
+  `Godot_v4.7.2-stable_win64_console.exe` wrapper fails with CreateProcess error 193, so the
+  gate ran on 4.7.2 by pointing `GODOT` at `Godot_v4.7.2-stable_win64.exe`. Running the import
+  with 4.7.2 rewrote the `addons/gut/**/*.import` files; those were reverted, not committed.
+
+**Gate.** import, check, 101 tests (was 94), sixteen shots read (new: run, swing).
+
 ## 2026-10-20 — S000g: an open world with climates, campsites and bosses (owner-present session)
 
 His asks: more nature, trees, logs to travel through, less grassland; the territories not laid

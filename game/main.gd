@@ -23,6 +23,7 @@ var world_view: WorldView
 var fx: FxView
 var nav: NavPaths
 var hud: Hud
+var screen_fx: ScreenFx
 var title: Title
 var pause: Pause
 var settings: SettingsStore
@@ -30,7 +31,11 @@ var world_root: Node3D
 var _elapsed: float = 0.0
 var _shot_mode: bool = false
 var _shot_whistle: bool = false
+var _shot_move: Vector3 = Vector3.ZERO # shot seam: hold this direction, as a key would
+var _shot_swing: bool = false # shot seam: keep swinging
 var _orbiting: bool = false # middle mouse button held: drag turns and tilts the camera
+var _hit_stop: float = 0.0 # seconds the sim is held after a landed blow: the weight of a hit
+var _spread: float = 0.0 # how far the squad has strayed from him (the camera makes room)
 
 
 func _ready() -> void:
@@ -47,6 +52,10 @@ func _ready() -> void:
 	add_child(rig)
 	world_root = Node3D.new()
 	add_child(world_root)
+	screen_fx = ScreenFx.new()
+	screen_fx.build()
+	screen_fx.visible = false
+	add_child(screen_fx)
 	hud = Hud.new()
 	hud.build(pal, tables)
 	add_child(hud)
@@ -112,6 +121,7 @@ func quit_to_title() -> void:
 	save_game("leaving")
 	_unmount()
 	mode = Mode.TITLE
+	screen_fx.visible = false
 	hud.visible = false
 	pause.visible = false
 	title.open()
@@ -150,12 +160,18 @@ func _mount(w: SimWorld) -> void:
 	fx.reduced_motion = settings.reduced_motion
 	world_root.add_child(fx)
 	rig.reduced_motion = settings.reduced_motion
+	knight_view.reduced_motion = settings.reduced_motion
+	knight_view.on_step = Callable(fx, "dust")
+	_hit_stop = 0.0
+	rig.trauma = 0.0
 	rig.focus = sim.knight.pos
 	rig.follow(sim.knight.pos, 1.0)
 	sim.nav_dirty = true
 	mode = Mode.PLAY
 	title.visible = false
 	hud.visible = true
+	screen_fx.visible = true
+	screen_fx.reduced_motion = settings.reduced_motion
 	pause.visible = false
 	hud.reset()
 	fx._note("Day %d. The Hold is yours." % sim.clock.day)
@@ -232,6 +248,10 @@ func _physics_process(delta: float) -> void:
 	var r: float = Input.get_action_strength("move_right") - Input.get_action_strength("move_left")
 	var dir: Vector3 = rig.forward() * f + rig.right() * r
 	cmd.move_dir = dir.normalized() if dir.length_squared() > 0.001 else Vector3.ZERO
+	if _shot_move != Vector3.ZERO:
+		cmd.move_dir = _shot_move
+	if _shot_swing and sim.knight.swing_t < 0.0:
+		cmd.strike = true
 	cmd.whistle_held = Input.is_action_pressed("whistle") or _shot_whistle
 	cmd.throw_held = Input.is_action_pressed("throw")
 	cmd.swarm_held = Input.is_action_pressed("swarm")
@@ -242,34 +262,79 @@ func _physics_process(delta: float) -> void:
 	if sim.nav_dirty and nav != null:
 		nav.bake(sim, terrain.arrays, true)
 		sim.nav_dirty = false
+	# a landed blow holds the world for a few frames: the sim simply does not step
+	if _hit_stop > 0.0:
+		_hit_stop -= delta
+		return
 	sim.step(cmd, delta)
 	cmd.clear_pulses()
 	for ev: Dictionary in sim.events.drain():
 		fx.handle(ev)
 		hud.handle(ev)
+		_feel(ev)
 		if ev["kind"] == "dawn" or ev["kind"] == "night":
 			save_game("autosave")
+
+
+## What a sim event feels like: a thump of the camera, a hold on a landed blow, him rocking back.
+func _feel(ev: Dictionary) -> void:
+	var kind: String = str(ev["kind"])
+	var kpos: Vector3 = sim.knight.pos
+	match kind:
+		"damage":
+			var cause: String = str(ev["cause"])
+			var amount: float = float(ev["amount"])
+			var target: String = str(ev["target"])
+			if target == "knight":
+				if amount >= 3.0:
+					screen_fx.hurt(clampf(0.3 + amount / 40.0, 0.0, 0.9))
+					rig.add_trauma(0.28 + amount / 90.0)
+					knight_view.flinch(clampf(amount / 18.0, 0.3, 1.3))
+			elif target == "enemy":
+				world_view.hit(int(ev["id"]))
+				if cause == "Sword":
+					rig.add_trauma(0.13)
+					_hit_stop = maxf(_hit_stop, 0.05)
+				elif cause == "Backstrike":
+					rig.add_trauma(0.22)
+					_hit_stop = maxf(_hit_stop, 0.08)
+		"slam", "erupt":
+			var d: float = Vector2(ev["pos"].x - kpos.x, ev["pos"].z - kpos.z).length()
+			rig.add_trauma(clampf(1.0 - d / 24.0, 0.0, 1.0) * 0.6)
+		"enemy_felled":
+			var d2: float = Vector2(ev["pos"].x - kpos.x, ev["pos"].z - kpos.z).length()
+			rig.add_trauma(clampf(1.0 - d2 / 18.0, 0.0, 1.0) * 0.25)
 
 
 func _process(delta: float) -> void:
 	_elapsed += delta
 	if sim == null:
 		return
-	var alpha: float = Engine.get_physics_interpolation_fraction() if mode == Mode.PLAY else 1.0
+	# while the sim is held for a hit, show exactly where it is: no sliding back and forth
+	var alpha: float = Engine.get_physics_interpolation_fraction() if (mode == Mode.PLAY and _hit_stop <= 0.0) else 1.0
 	var k: Entities.Knight = sim.knight
 	var kp: Vector3 = k.prev.lerp(k.pos, alpha)
+	var kvel: Vector3 = k.vel if k.down_t < 0.0 else Vector3.ZERO
 	if mode == Mode.PLAY:
-		rig.follow(kp, delta)
+		# how far the squad has strayed: the camera widens to keep them in frame
+		var sum: float = 0.0
+		var n: int = 0
+		for s: Entities.Sprig in sim.sprigs:
+			if s.state == Entities.Sprig.State.FOLLOW:
+				sum += SimWorld.flat_dist(s.pos, k.pos)
+				n += 1
+		_spread = sum / float(n) if n > 0 else 0.0
+		rig.follow(kp, delta, kvel, _spread)
 		_update_cursor()
 	# tall things cut a window round him (Cutout)
 	RenderingServer.global_shader_parameter_set("focus_pos", kp + Vector3(0.0, 0.7, 0.0))
 	sky.follow(kp, sim.field.climate(kp.x, kp.z), rig.dist, delta)
 	sky.apply(sim.clock.time, sim.clock.day_seconds, sim.clock.night_seconds)
+	screen_fx.update(delta, k.hp / maxf(1.0, k.max_hp), SkyEnv.darkness(sim.clock.time, sim.clock.day_seconds, sim.clock.night_seconds))
 	var swing: float = -1.0
 	if k.swing_t >= 0.0:
 		swing = k.swing_t / maxf(0.01, tables.wn("knight", "swing_seconds", 0.44))
-	var moving: bool = k.prev.distance_squared_to(k.pos) > 0.00001
-	knight_view.pose(kp, k.yaw, swing, moving, k.down_t, delta)
+	knight_view.pose(kp, k.yaw, swing, kvel, k.down_t, delta)
 	sprig_view.update(sim, alpha, k.selected_type, delta, _elapsed)
 	world_view.update(sim, alpha, _elapsed)
 	fx.tick(delta)
@@ -332,6 +397,10 @@ func shot_pose(name: String) -> void:
 			sim.clock.time = sim.clock.day_seconds + 10.0
 		"whistle":
 			_shot_whistle = true
+		"run":
+			_shot_run()
+		"swing":
+			_shot_swing_at_beast()
 		"bestiary":
 			_shot_bestiary()
 		"arctic":
@@ -350,6 +419,34 @@ func shot_pose(name: String) -> void:
 			if name.begins_with("region:"):
 				_shot_whistle = false
 				_shot_to_region(name.substr(7))
+
+
+## Shot seam: he runs across open ground with the squad strung out behind him.
+func _shot_run() -> void:
+	_shot_whistle = false
+	_shot_swing = false
+	sim.enemies.clear()
+	_shot_stand(Vector3(-14.0, 0.0, 12.0), PI * 0.25, 11.0)
+	_shot_move = Vector3(sin(PI * 0.25), 0.0, cos(PI * 0.25))
+	rig.pitch_target = 46.0
+	rig.pitch_deg = 46.0
+
+
+## Shot seam: mid-swing at a beetle in front of him, the blow landing.
+func _shot_swing_at_beast() -> void:
+	_shot_move = Vector3.ZERO
+	var at: Vector3 = sim.knight.pos
+	var yaw: float = sim.knight.yaw
+	var fwd := Vector3(sin(yaw), 0.0, cos(yaw))
+	sim.enemies.clear()
+	var e: Entities.Enemy = sim.spawn_enemy("field_beetle", sim.ground(at + fwd * 1.5))
+	e.state = Entities.Enemy.State.IDLE
+	e.yaw = yaw + PI
+	e.hp = 99999.0
+	e.max_hp = 99999.0
+	_shot_swing = true
+	rig.dist_target = 8.0
+	rig.dist = 8.0
 
 
 ## Shot seam: one of each beast in a row in front of him, asleep or idle, the mole underground.

@@ -17,6 +17,7 @@ var _lost: Label
 var _chips: HBoxContainer
 var _chip_nodes: Dictionary = {} # type_id -> {panel, count}
 var _log: Label
+var _log_plate: Panel
 var _banner: Label
 var _banner_t: float = 0.0
 var _hint: Label
@@ -103,7 +104,19 @@ func build(p: PaletteData, t: ContentTables) -> void:
 	_chips.offset_bottom = -22.0
 	_chips.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_chips)
-	# bottom-left log
+	# bottom-left log, on a dark plate that fits its lines (white text vanished into bright grass)
+	_log_plate = Panel.new()
+	_log_plate.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_log_plate.anchor_top = 1.0
+	_log_plate.anchor_bottom = 1.0
+	_log_plate.offset_left = 12.0
+	_log_plate.offset_right = 478.0
+	_log_plate.offset_bottom = -12.0
+	_log_plate.offset_top = -60.0
+	_log_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_log_plate.add_theme_stylebox_override("panel", UiKit.glass(pal, 0.42, 8))
+	_log_plate.visible = false
+	root.add_child(_log_plate)
 	_log = UiKit.label(pal, "", 13, 0.85)
 	_log.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	_log.anchor_top = 1.0
@@ -113,7 +126,7 @@ func build(p: PaletteData, t: ContentTables) -> void:
 	# must not run under them
 	_log.offset_right = 470.0
 	_log.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_log.offset_top = -170.0
+	_log.offset_top = -300.0
 	_log.offset_bottom = -20.0
 	_log.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	_log.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.8))
@@ -313,6 +326,10 @@ func update(w: SimWorld, notes: Array[String], cursor: Vector3) -> void:
 	_sync_extras(w)
 	_map.show_world(w)
 	_log.text = "\n".join(notes)
+	_log_plate.visible = not notes.is_empty()
+	if _log_plate.visible:
+		var text_h: float = float(_log.get_line_count()) * float(_log.get_line_height() + _log.get_theme_constant("line_spacing"))
+		_log_plate.offset_top = -(20.0 + text_h + 14.0)
 	if _banner.visible:
 		_banner_t -= get_process_delta_time()
 		if _banner_t <= 0.0:

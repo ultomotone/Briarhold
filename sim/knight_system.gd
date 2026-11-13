@@ -8,6 +8,7 @@ static func step(w: SimWorld, cmd: Commands, dt: float) -> void:
 	var c: ContentTables = w.content
 	if k.down_t >= 0.0:
 		k.down_t += dt
+		k.vel = Vector3.ZERO
 		if k.down_t >= 2.2:
 			k.down_t = -1.0
 			k.hp = k.max_hp
@@ -20,19 +21,48 @@ static func step(w: SimWorld, cmd: Commands, dt: float) -> void:
 	var speed: float = c.wn("knight", "speed", 5.2) * w.ground_mult(k.pos, "knight")
 	if cmd.walk_target != Vector3.INF:
 		k.walk_target = cmd.walk_target
+	# what he is trying to do this tick: a velocity to move toward, not a position to jump to
+	var want := Vector3.ZERO
 	if cmd.move_dir.length_squared() > 0.001:
 		k.walk_target = Vector3.INF
 		var d: Vector3 = cmd.move_dir.normalized()
-		k.pos = w.step_toward(k.pos, k.pos + d * 10.0, speed, dt, 0.35)
+		want = d * speed
 		k.yaw = SimWorld.yaw_toward(Vector3.ZERO, d, k.yaw)
 	elif k.walk_target != Vector3.INF:
-		if SimWorld.flat_dist(k.pos, k.walk_target) < 0.3:
+		var left: float = SimWorld.flat_dist(k.pos, k.walk_target)
+		if left < 0.3:
 			k.walk_target = Vector3.INF
 		else:
 			k.yaw = SimWorld.yaw_toward(k.pos, k.walk_target, k.yaw)
-			k.pos = w.step_toward(k.pos, k.walk_target, speed, dt, 0.35)
+			var to: Vector3 = k.walk_target - k.pos
+			to.y = 0.0
+			# ease off over the last metre so a click walk settles instead of lunging past
+			want = to.normalized() * speed * clampf(left / 1.2, 0.3, 1.0)
+	var swinging: bool = k.swing_t >= 0.0
+	if swinging:
+		want *= c.wn("knight", "swing_move_mult", 0.55)
+	var rate: float
+	if want.length_squared() > 0.0001:
+		rate = c.wn("knight", "accel", 46.0)
+	elif swinging:
+		rate = c.wn("knight", "swing_friction", 24.0)
 	else:
-		k.pos = w.push_out(k.pos, 0.35)
+		rate = c.wn("knight", "decel", 60.0)
+	var dv: Vector3 = want - k.vel
+	var dv_len: float = dv.length()
+	var step_v: float = rate * dt
+	if dv_len <= step_v:
+		k.vel = want
+	else:
+		k.vel += dv / dv_len * step_v
+	var from: Vector3 = k.pos
+	var moved_to: Vector3 = w.push_out(from + k.vel * dt, 0.35)
+	var moved: Vector3 = moved_to - from
+	moved.y = 0.0
+	# what the ground actually let him do is his velocity: he slides along a stone, he does not
+	# keep pushing into it
+	k.vel = moved / dt
+	k.pos = moved_to
 
 	# the sword: a committed swing, contact fires once at contact_at
 	if cmd.strike and k.swing_t < 0.0:
@@ -40,6 +70,12 @@ static func step(w: SimWorld, cmd: Commands, dt: float) -> void:
 		k.swing_hit = false
 		if cmd.has_cursor():
 			k.yaw = SimWorld.yaw_toward(k.pos, cmd.cursor, k.yaw)
+		# a short step into the swing: the sword has weight behind it
+		var lunge: float = c.wn("knight", "lunge", 4.2)
+		k.vel += Vector3(sin(k.yaw), 0.0, cos(k.yaw)) * lunge
+		var cap: float = speed * 1.15
+		if k.vel.length() > cap:
+			k.vel = k.vel.normalized() * cap
 	if k.swing_t >= 0.0:
 		k.swing_t += dt
 		if not k.swing_hit and k.swing_t >= c.wn("knight", "contact_at", 0.17):

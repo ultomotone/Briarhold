@@ -31,9 +31,13 @@ seconds of play.
   desert, jungle) with their conditions and hazards, temperate biomes, campsites the Hold moves
   to, three bosses in arenas, genre-proportioned sprigs, grass carpet, see-through tall things.
 
+- [x] S000h Weight and motion: knight momentum and lunge, a rebuilt gnome animation with
+  springs, hit-stop, camera lead and shake, impact FX, grade, vignette, wind, a playtest harness
+  that found the squad being shed on long walks.
+
 ## Arc 1 — Feel and legibility (the slice made honest)
 
-- [ ] S001 Hand-playtest harness: `tools/play.gd` scripted 90-second run (pluck, throw at pellet,
+- [x] S001 Hand-playtest harness: `tools/play.gd` scripted 90-second run (pluck, throw at pellet,
   deliver, wake grub, survive dusk) that fails on any stuck sprig or a knight outside bounds.
 - [ ] S002 Sprig arrival: followers slow and settle into slots instead of jittering; idle sprigs
   breathe and look around on their phase.
@@ -44,11 +48,11 @@ seconds of play.
 - [ ] S005 Carry legibility: a count over a load ("3 / 6") and a faint ground line along its path.
 - [ ] S006 Grub legibility: the sleeping breath, the wake stretch, the mouth opening through the
   telegraph, the shake with sprigs flung along real arcs.
-- [ ] S007 Knight feel: sword trail, a short step into the swing, hit-stop of two frames on
+- [x] S007 Knight feel: sword trail, a short step into the swing, hit-stop of two frames on
   contact, backstrike flash.
 - [ ] S008 The night made visible: stalker eyes at the rim before they close, the ring glowing
   brighter as dusk falls, a dusk banner with the count coming.
-- [ ] S009 Camera: smooth follow lead in the movement direction, a small pull-back when the squad
+- [x] S009 Camera: smooth follow lead in the movement direction, a small pull-back when the squad
   spreads, the 45° turns eased.
 - [ ] S010 Minimap top-right: the field as a fog-of-war disc that fills in as he walks; shrines,
   Hold, known gates and mouths as marks. First pass in S000e.

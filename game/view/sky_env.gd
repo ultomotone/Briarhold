@@ -108,6 +108,17 @@ func build(p: PaletteData) -> void:
 	e.glow_intensity = 0.35
 	e.glow_bloom = 0.05
 	e.glow_hdr_threshold = 1.05
+	# a grade: shadows lean cool and lifted, highlights lean warm. One gradient per channel, so
+	# the world reads graded rather than flat, without touching how bright anything is.
+	var grad := Gradient.new()
+	grad.offsets = PackedFloat32Array([0.0, 0.25, 0.5, 0.75, 1.0])
+	grad.colors = PackedColorArray([
+		Color(0.0, 0.012, 0.04), Color(0.23, 0.25, 0.29), Color(0.5, 0.5, 0.49),
+		Color(0.775, 0.75, 0.70), Color(1.0, 0.965, 0.9)])
+	var lut := GradientTexture1D.new()
+	lut.gradient = grad
+	lut.width = 256
+	e.adjustment_color_correction = lut
 	env = WorldEnvironment.new()
 	env.environment = e
 	attrs = CameraAttributesPractical.new()
@@ -131,6 +142,7 @@ func build(p: PaletteData) -> void:
 	sun.shadow_bias = 0.03
 	sun.shadow_normal_bias = 1.6
 	sun.light_angular_distance = 1.2
+	sun.light_volumetric_fog_energy = 1.5 # shafts of light through the canopy and the haze
 	add_child(sun)
 	apply(300.0, 900.0, 360.0)
 
@@ -173,7 +185,7 @@ func apply(time: float, day_s: float, night_s: float) -> void:
 	e.fog_density = lerpf(pal.num("fog_density_day") * (1.0 + cl.x * 1.2 + cl.y * 0.6 + cl.z * 1.6), pal.num("fog_density_night"), n)
 	sky_mat.sky_horizon_color = sky_mat.sky_horizon_color.lerp(day_fog, (cl.x + cl.y + cl.z) * 0.5 * (1.0 - n))
 	e.volumetric_fog_albedo = e.fog_light_color
-	e.volumetric_fog_density = lerpf(0.004, 0.02, n)
+	e.volumetric_fog_density = lerpf(0.0052, 0.02, n)
 	e.ambient_light_energy = lerpf(pal.num("ambient_energy_day"), pal.num("ambient_energy_night"), n)
 	sun.light_color = pal.col("sun_day").lerp(pal.col("sun_night"), n).lerp(pal.col("sun_dusk"), glow * 0.7)
 	sun.light_energy = lerpf(pal.num("sun_energy_day"), pal.num("sun_energy_night"), n)

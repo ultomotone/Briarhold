@@ -9,6 +9,9 @@ class Knight:
 	var pos: Vector3 = Vector3.ZERO
 	var prev: Vector3 = Vector3.ZERO
 	var yaw: float = 0.0
+	## Where he is moving now, metres per second on the ground plane. Transient: never saved, it
+	## rebuilds from his steps. He accelerates into a walk and carries a step into a swing.
+	var vel: Vector3 = Vector3.ZERO
 	var hp: float = 100.0
 	var max_hp: float = 100.0
 	var swing_t: float = -1.0 # <0 idle, else seconds into the swing

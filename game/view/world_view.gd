@@ -680,10 +680,7 @@ func _build_grass(w: SimWorld) -> void:
 	var chunk: float = 64.0
 	var nc: int = int(ceilf(b * 2.0 / chunk))
 	var green: Color = pal.col("scatter_leaf").lightened(0.12)
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 0.9
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var mat: ShaderMaterial = _wind_material()
 	for cx: int in nc:
 		for cz: int in nc:
 			var r := Rng.stream("grass:%d:%d:%d" % [w.seed, cx, cz])
@@ -732,6 +729,40 @@ func _build_grass(w: SimWorld) -> void:
 				mi.visibility_range_end = 95.0
 				mi.visibility_range_end_margin = 15.0
 				mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+
+
+static var _wind_shader: Shader
+
+
+## Scatter that moves in the wind: a slow gust rolling across the field (the same direction for
+## everything, so it reads as one wind) and a quick flutter on top. Only the upper part of each
+## blade moves; the root stays planted. Colour comes per instance.
+static func _wind_material() -> ShaderMaterial:
+	if _wind_shader == null:
+		_wind_shader = Shader.new()
+		_wind_shader.code = WIND_SHADER
+	var m := ShaderMaterial.new()
+	m.shader = _wind_shader
+	return m
+
+
+const WIND_SHADER: String = """
+shader_type spatial;
+render_mode cull_disabled;
+void vertex() {
+	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float h = clamp(VERTEX.y * 2.4, 0.0, 1.0);
+	h *= h;
+	float gust = sin(TIME * 1.15 + wp.x * 0.09 + wp.z * 0.06) * 0.5 + 0.5;
+	float flutter = sin(TIME * 3.3 + wp.x * 0.85 + wp.z * 0.65);
+	vec3 push = vec3(0.7, 0.0, 0.3) * (0.03 + 0.1 * gust) + vec3(flutter, 0.0, flutter * 0.5) * 0.02;
+	VERTEX += (inverse(mat3(MODEL_MATRIX)) * push) * h;
+}
+void fragment() {
+	ALBEDO = COLOR.rgb;
+	ROUGHNESS = 0.92;
+}
+"""
 
 
 ## Five thin blades from one root, leaning out.
@@ -820,11 +851,7 @@ func _instanced(mesh: Mesh, rows: Array) -> MultiMeshInstance3D:
 		mm.set_instance_color(i, row[1])
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 0.95
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mi.material_override = mat
+	mi.material_override = _wind_material()
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	add_child(mi)
 	return mi
@@ -1058,7 +1085,17 @@ func _build_posy(po: Entities.Posy) -> void:
 
 # ---- per-frame ----------------------------------------------------------------------------------
 
+## A beast was struck: it flinches (squashes and recoils) for a fifth of a second.
+func hit(enemy_id: int) -> void:
+	_hit_at[enemy_id] = _now
+
+
+var _hit_at: Dictionary = {} # enemy id -> time of its last wound
+var _now: float = 0.0
+
+
 func update(w: SimWorld, alpha: float, t: float) -> void:
+	_now = t
 	var dt: float = clampf(t - _last_t, 0.0, 0.1)
 	_last_t = t
 	for f: Node3D in _flicker:
@@ -1456,6 +1493,13 @@ func _sync_enemies(w: SimWorld, alpha: float, t: float, dt: float) -> void:
 				else:
 					body.rotation.z = sin(t * 12.0 + float(e.id)) * 0.08 * gait
 					body.position.y = absf(sin(t * 12.0 + float(e.id))) * 0.06 * gait
+		# a wound: it squashes and recoils, then recovers
+		var since_hit: float = t - float(_hit_at.get(e.id, -10.0))
+		if since_hit < 0.22:
+			var hf: float = 1.0 - since_hit / 0.22
+			hf *= hf
+			body.scale *= Vector3(1.0 + 0.16 * hf, 1.0 - 0.14 * hf, 1.0 + 0.16 * hf)
+			body.position.z -= 0.2 * hf
 		# the glowing part (grub back plate, hog snout, shellback brow) burns brighter with the wind-up
 		var plate: MeshInstance3D = n.get_node_or_null("body/plate")
 		if plate != null:

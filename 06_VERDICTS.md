@@ -94,6 +94,12 @@ Standing test: could a player who never read a design document work out what thi
   environments, arctic, desert, jungle, different conditions as the user explores." All in
   S000g. The reference images set proportions and mood; every model is our own primitives.
 
+- 2026-11-13: "Continue working on the game: graphics, player and NPC object motions, the
+  physics, fixing up any bugs, enhancing graphics; a major, cool push based on my gaming
+  profile." All in S000h: momentum and a lunge for the gnome, a rebuilt animation, hit-stop and
+  a camera with lead and shake, impact effects, a graded look with wind, and a playtest harness
+  that found the squad being shed on any long walk (fixed).
+
 ## Keep — proven, protect it
 
 - The direction of the slice (2026-09-02): gnome, sprigs, the Hold, the soft night.

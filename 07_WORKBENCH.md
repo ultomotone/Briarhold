@@ -6,7 +6,11 @@ version or kill it.
 
 ## Open threads
 
-- (none)
+- **Follower pathing.** Followers steer straight at their slot, so a squad inside anything
+  concave (tipped pots, hollow logs) cannot walk out and is leashed to idle. Finish condition:
+  a follower stuck more than a second with a far slot takes a route (the navmesh the carriers
+  already use, or a wall-follow detour), and the harness may pick loads in pots again.
+  Budget: one run. Opened 2026-11-13.
 
 ## Someday
 

@@ -15,6 +15,11 @@
   "knight": {
     "hp": 100.0,
     "speed": 5.6,
+    "accel": 46.0,
+    "decel": 60.0,
+    "swing_move_mult": 0.55,
+    "swing_friction": 24.0,
+    "lunge": 4.2,
     "sword_damage": 12.0,
     "swing_seconds": 0.44,
     "contact_at": 0.17,

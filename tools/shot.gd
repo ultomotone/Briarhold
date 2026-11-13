@@ -53,6 +53,15 @@ func _ready() -> void:
 		await _settle(40)
 		if not await _capture("latest-%s.png" % pose):
 			return
+	# motion: a run with the squad strung behind, then a swing landing on a beast
+	main.shot_pose("run")
+	await _settle(40)
+	if not await _capture("latest-run.png"):
+		return
+	main.shot_pose("swing")
+	await _settle(19)
+	if not await _capture("latest-swing.png"):
+		return
 	main.shot_pose("night")
 	await _settle(30)
 	if not await _capture("latest-night.png"):
