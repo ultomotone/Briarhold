@@ -1,0 +1,3 @@
+- **gdscript-casts**: warnings are errors here; always cast a base-typed value (InputEvent, Node) before touching subtype properties (2026-11-13)
+- **gate-env**: on this machine run the gate with GODOT pointing at the non-console 4.7.2 exe; afterwards `git checkout -- addons` to drop the .import rewrite noise (2026-11-13)
+- **tests-vs-traits**: sprigs spawn with a seeded trait now; tests that count beast effects must set trait_id = "" (2026-11-13)

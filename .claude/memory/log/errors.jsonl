@@ -1,0 +1,2 @@
+{"fp":"godot console wrapper: CreateProcess failed error 193","first":"2026-11-13","last":"2026-11-13","count":1,"fix":"set GODOT to Godot_v4.7.2-stable_win64.exe (the non-console exe); no 4.8 beta in %USERPROFILE%\Tools on this machine"}
+{"fp":"gdscript: property not present on inferred type InputEvent/Node (warning treated as error)","first":"2026-11-13","last":"2026-11-13","count":3,"fix":"cast first: var k := event as InputEventKey; (n as Node3D).visible"}
