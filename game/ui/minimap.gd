@@ -173,6 +173,20 @@ func _draw() -> void:
 	var sidev := Vector2(f.y, -f.x)
 	var pts := PackedVector2Array([c + f * 7.0, c - f * 4.0 + sidev * 4.5, c - f * 2.0, c - f * 4.0 - sidev * 4.5])
 	draw_colored_polygon(pts, Color(1.0, 1.0, 1.0, 0.95))
+	# his sprigs, wherever they are on the map: the squad bright, the ones left standing dim, so a
+	# lost one can be found. Each takes its type's colour.
+	for s: Entities.Sprig in w.sprigs:
+		if s.state == Entities.Sprig.State.DEAD:
+			continue
+		var sp2: Vector2 = _to_map(s.pos)
+		if not _inside(sp2):
+			continue
+		var col: Color = pal.col(tables.sprig(s.type_id).colour_key)
+		if s.state == Entities.Sprig.State.FOLLOW:
+			draw_circle(sp2, 1.8, col)
+		else:
+			draw_circle(sp2, 2.2, Color(col.r, col.g, col.b, 0.55))
+			draw_arc(sp2, 3.4, 0.0, TAU, 10, Color(1.0, 1.0, 1.0, 0.45), 1.0)
 	# night: the stalkers, as red points
 	if w.clock.is_night():
 		for e: Entities.Enemy in w.enemies:

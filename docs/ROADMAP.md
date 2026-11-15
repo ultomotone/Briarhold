@@ -59,28 +59,28 @@ seconds of play.
 
 ## Arc 1c — The owner pass (2026-11-13), in the order to take them
 
-- [ ] S040 Gnome character: a goofier, bouncier walk; the sword sheathed until a beast is near or he
+- [x] S040 Gnome character: a goofier, bouncier walk; the sword sheathed until a beast is near or he
   strikes (drawn with a flourish); idle quirks (scratches the beard, looks at the cap, yawns,
   stretches). The same idea for sprigs: roaming quirks by personality.
-- [ ] S041 Home screen: the title over a live, slow camera pan around Briarhold's landscape.
-- [ ] S042 Overlays and the tutorial: the key hints leave the screen into a Tutorial menu item (title
+- [x] S041 Home screen: the title over a live, slow camera pan around Briarhold's landscape.
+- [x] S042 Overlays and the tutorial: the key hints leave the screen into a Tutorial menu item (title
   and pause) with a key legend; the HUD panels get a considered pass.
-- [ ] S043 Which sprig does what: a role mark per type on the sprig and on the chip (carry, dig, fly,
+- [ ] S043 (builders done; role icons not) Which sprig does what: a role mark per type on the sprig and on the chip (carry, dig, fly,
   swim, burn, shock), and a builder role for the village (builders raise posts and tend the hearth).
-- [ ] S044 Elevation: taller hills, valleys and ridges, and the far distance fading in (fog and
+- [x] S044 Elevation: taller hills, valleys and ridges, and the far distance fading in (fog and
   detail by distance) instead of ending at the edge.
-- [ ] S045 Third-person camera: a key toggles a low follow camera behind him; the orbit pitch reaches
+- [x] S045 Third-person camera: a key toggles a low follow camera behind him; the orbit pitch reaches
   lower than it does now.
-- [ ] S046 Zones: the 500 m map in a grid of zones (about 64 to 100 m), each drawn and simulated at
+- [ ] S046 (ground drawn in zones; simulation LOD not) Zones: the 500 m map in a grid of zones (about 64 to 100 m), each drawn and simulated at
   a detail by distance from him, each with its own roster and set pieces.
-- [ ] S047 Climate fauna and wandering: creatures native to snow, sand and jungle; beasts roam
+- [x] S047 Climate fauna and wandering: creatures native to snow, sand and jungle; beasts roam
   between places and are not fixed; the field should feel a little less safe than it is.
-- [ ] S048 Bosses with a purpose: each guards something (a gate, a relic, a shrine) or pays a bounty
+- [ ] S048 (purpose and levels done; respawn not) Bosses with a purpose: each guards something (a gate, a relic, a shrine) or pays a bounty
   when felled; bosses have levels.
-- [ ] S049 A range of night creatures by day count and climate, not only the one stalker.
-- [ ] S050 Levels: the gnome levels up; each sprig has a personality and levels; the camp has levels
+- [x] S049 A range of night creatures by day count and climate, not only the one stalker.
+- [ ] S050 (gnome, traits and camp level done; sprig levels not) Levels: the gnome levels up; each sprig has a personality and levels; the camp has levels
   (fences, watch posts, stronger posts).
-- [ ] S051 Game overlays worth tracking: a threat forecast for tonight, a squad roster with roles
+- [ ] S051 (Journal has forecast, roster, record; bounty board and bests not) Game overlays worth tracking: a threat forecast for tonight, a squad roster with roles
   and personalities, a bounty board, a while-away report, personal bests.
 - [ ] S052 Sound: footsteps, sword, whistle, weather, a night track. Licence-clean sources only.
 

@@ -4,7 +4,7 @@
 class_name Migrate
 extends RefCounted
 
-const CURRENT: int = 4
+const CURRENT: int = 5
 const KEY: String = "briarhold:save" # the slot file's identity line; never changes
 
 
@@ -19,6 +19,8 @@ static func run(doc: Dictionary) -> Dictionary:
 		d = _to_v3(d)
 	if v < 4:
 		d = _to_v4(d)
+	if v < 5:
+		d = _to_v5(d)
 	d["schemaVersion"] = CURRENT
 	d["key"] = KEY
 	return d
@@ -81,6 +83,17 @@ static func _to_v4(d: Dictionary) -> Dictionary:
 	var vl: Dictionary = d["village"]
 	_default(vl, "posts", [])
 	_default(vl, "fuel", 0.0)
+	return d
+
+
+## v5 (2026-11-13): growth. The gnome's level, points and perks. Sprig rows may carry a trait ("tr").
+static func _to_v5(d: Dictionary) -> Dictionary:
+	_default(d, "gnome", {})
+	var g: Dictionary = d["gnome"]
+	_default(g, "xp", 0)
+	_default(g, "level", 1)
+	_default(g, "points", 0)
+	_default(g, "perks", {})
 	return d
 
 

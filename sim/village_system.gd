@@ -16,7 +16,8 @@ static func step(w: SimWorld, dt: float) -> void:
 	# the hearth burns while it is dark; fed, it widens the safe ring
 	if w.clock.is_night() and v.fuel > 0.0:
 		v.fuel = maxf(0.0, v.fuel - dt)
-	w.hold.safe_bonus = Village.SAFE_BONUS * v.fed()
+	w.hold.safe_bonus = Village.SAFE_BONUS * v.fed() + float(v.level() - 1)
+	_mend(w, dt)
 	# stalk bundles come to the Hold on a slow clock, a few at a time
 	w.bundle_timer += dt
 	if w.bundle_timer >= BUNDLE_EVERY:
@@ -77,6 +78,7 @@ static func deliver(w: SimWorld, o: Entities.WorldObject) -> String:
 
 
 static func _raise(w: SimWorld, p: Dictionary) -> void:
+	KnightSystem.grant_xp(w, 6)
 	p["built"] = true
 	p["hp"] = Village.POST_HP
 	p["ob"] = w.obstacles.size()
@@ -87,6 +89,19 @@ static func _raise(w: SimWorld, p: Dictionary) -> void:
 	w.events.push("post_built", {"pos": p["pos"]})
 
 
+## Idle sprigs beside a hurt post mend it (4 health a second each).
+static func _mend(w: SimWorld, dt: float) -> void:
+	for p: Dictionary in w.village.posts:
+		if not bool(p["built"]) or float(p["hp"]) >= Village.POST_HP:
+			continue
+		var hands: int = 0
+		for s: Entities.Sprig in w.sprigs:
+			if s.state == Entities.Sprig.State.IDLE and SimWorld.flat_dist(s.pos, p["pos"]) < 3.0:
+				hands += 1
+		if hands > 0:
+			p["hp"] = minf(Village.POST_HP, float(p["hp"]) + 4.0 * float(hands) * dt)
+
+
 ## A stalker at a post chews it. Called for every night enemy each tick.
 static func chew(w: SimWorld, e: Entities.Enemy, dt: float) -> void:
 	for p: Dictionary in w.village.posts:
@@ -94,7 +109,7 @@ static func chew(w: SimWorld, e: Entities.Enemy, dt: float) -> void:
 			continue
 		if SimWorld.flat_dist(e.pos, p["pos"]) > CHEW_REACH + 0.5:
 			continue
-		p["hp"] = float(p["hp"]) - CHEW_PER_SEC * dt
+		p["hp"] = float(p["hp"]) - CHEW_PER_SEC * w.enemy_type(e).post_chew * dt
 		if float(p["hp"]) <= 0.0:
 			p["built"] = false
 			p["progress"] = 0

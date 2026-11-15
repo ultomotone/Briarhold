@@ -14,7 +14,7 @@ static func to_doc(w: SimWorld, now_unix: int) -> Dictionary:
 		var p: Vector3 = s.pos
 		if s.state == Entities.Sprig.State.THROWN:
 			p = s.fl_end
-		sprigs.append({"t": s.type_id, "x": snappedf(p.x, 0.01), "z": snappedf(p.z, 0.01), "m": s.maturity, "st": st})
+		sprigs.append({"t": s.type_id, "x": snappedf(p.x, 0.01), "z": snappedf(p.z, 0.01), "m": s.maturity, "st": st, "tr": s.trait_id, "su": s.sturdy_used})
 	var sprouts: Array = []
 	for sp: Entities.Sprout in w.sprouts:
 		sprouts.append({"t": sp.type_id, "x": snappedf(sp.pos.x, 0.01), "z": snappedf(sp.pos.z, 0.01), "age": snappedf(sp.age, 0.1), "m": sp.maturity})
@@ -47,6 +47,7 @@ static func to_doc(w: SimWorld, now_unix: int) -> Dictionary:
 		"discovered": Array(w.discovered),
 		"camp": w.camp_id,
 		"village": _village_doc(w.village),
+		"gnome": {"xp": w.knight.xp, "level": w.knight.level, "points": w.knight.points, "perks": w.knight.perks.duplicate()},
 	}
 
 
@@ -90,7 +91,10 @@ static func from_doc(tables: ContentTables, raw: Dictionary) -> SimWorld:
 	for row: Variant in doc["sprigs"]:
 		var r: Dictionary = row
 		var st: int = Entities.Sprig.State.FOLLOW if str(r["st"]) == "follow" else Entities.Sprig.State.IDLE
-		w.spawn_sprig(str(r["t"]), Vector3(float(r["x"]), 0.0, float(r["z"])), st, int(r["m"]))
+		var sp2: Entities.Sprig = w.spawn_sprig(str(r["t"]), Vector3(float(r["x"]), 0.0, float(r["z"])), st, int(r["m"]))
+		if r.has("tr") and Traits.IDS.has(str(r["tr"])):
+			sp2.trait_id = str(r["tr"])
+		sp2.sturdy_used = bool(r.get("su", false))
 	var k: Dictionary = doc["knight"]
 	w.knight.pos = w.ground(Vector3(float(k["x"]), 0.0, float(k["z"])))
 	w.knight.prev = w.knight.pos
@@ -121,6 +125,15 @@ static func from_doc(tables: ContentTables, raw: Dictionary) -> SimWorld:
 		w.camp_id = str(cp["id"])
 		w.hold.pos = w.ground(cp["pos"])
 	_village_from(w, doc["village"])
+	var gn: Dictionary = doc["gnome"]
+	w.knight.xp = int(gn["xp"])
+	w.knight.level = maxi(1, int(gn["level"]))
+	w.knight.points = int(gn["points"])
+	var pk: Dictionary = gn["perks"]
+	for key: String in ["vigor", "edge", "stride"]:
+		w.knight.perks[key] = clampi(int(pk.get(key, 0)), 0, 10)
+	KnightSystem.apply_perks(w)
+	w.knight.hp = clampf(float(k["hp"]), 1.0, w.knight.max_hp)
 	w._end_tick()
 	w.nav_dirty = true
 	return w

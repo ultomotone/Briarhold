@@ -12,6 +12,17 @@ class Knight:
 	## Where he is moving now, metres per second on the ground plane. Transient: never saved, it
 	## rebuilds from his steps. He accelerates into a walk and carries a step into a swing.
 	var vel: Vector3 = Vector3.ZERO
+	## Growth: earned by doing. Level and points are saved; perks are what the points bought.
+	var xp: int = 0
+	var combo: int = 0 # 0, 1, 2: the third swing in a chain is a finisher
+	var combo_t: float = 0.0 # seconds left to chain the next swing
+	var finisher: bool = false # the swing under way is the third
+	var dodge_t: float = 0.0 # >0 while rolling
+	var dodge_cd: float = 0.0
+	var dodge_dir: Vector3 = Vector3.ZERO
+	var level: int = 1
+	var points: int = 0
+	var perks: Dictionary = {"vigor": 0, "edge": 0, "stride": 0}
 	var hp: float = 100.0
 	var max_hp: float = 100.0
 	var swing_t: float = -1.0 # <0 idle, else seconds into the swing
@@ -62,6 +73,8 @@ class Sprig:
 	var stun: float = 0.0
 	var idle_scan: int = 0
 	var stuck_best: float = 0.0
+	var trait_id: String = "" # brave | keen | sturdy | cheery: a fixed habit of body, saved
+	var sturdy_used: bool = false
 	var stuck_t: float = 0.0 # seconds a follower has made no headway toward a far slot (transient)
 
 
@@ -104,6 +117,7 @@ class WorldObject:
 	var pellet_type: String = "" # pellets are tinted to a type; matching carriers double the yield
 	var shrine_type: String = "" # kind == shrine
 	var carriers: PackedInt32Array = []
+	var guard_enemy: int = -1 # a prize that cannot be lifted while this boss stands
 	## carrier spot slots around the load: index = spot, value = sprig id or -1. The ring is
 	## rotated so spot 0 faces the first claimant; each arrival takes the nearest free spot.
 	var slots: PackedInt32Array = []
@@ -132,6 +146,9 @@ class Enemy:
 	var prev: Vector3 = Vector3.ZERO
 	var yaw: float = 0.0
 	var home: Vector3 = Vector3.ZERO
+	var level: int = 1 # bosses scale with it: health and the damage they deal
+	var purpose: String = "" # a boss: guardian (a prize is locked behind it) | bounty (it pays when felled)
+	var home_t: float = -1.0 # seconds until a roamer moves house
 	var hp: float = 100.0
 	var max_hp: float = 100.0
 	var state: int = State.SLEEP

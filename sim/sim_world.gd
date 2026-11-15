@@ -56,6 +56,8 @@ var lost_total: int = 0
 var last_night_report: Dictionary = {}
 var nav_dirty: bool = true
 var village: Village = Village.new()
+var _weather_day: int = -1
+var _weather: String = "clear"
 var bundle_timer: float = 0.0
 
 
@@ -145,7 +147,7 @@ func _discover() -> void:
 		if flat_dist(knight.pos, ar["pos"]) <= float(ar["radius"]) + 14.0:
 			discovered.append(aid)
 			var bt: Types.EnemyType = content.enemy(str(ar["boss"]))
-			events.push("arena_found", {"id": aid, "name": ar["name"], "boss": bt.name if bt != null else "", "line": bt.line if bt != null else "", "pos": ar["pos"]})
+			events.push("arena_found", {"id": aid, "name": ar["name"], "boss": bt.name if bt != null else "", "line": bt.line if bt != null else "", "pos": ar["pos"], "purpose": str(ar.get("purpose", ""))})
 
 
 func _begin_tick() -> void:
@@ -192,6 +194,14 @@ func sprig_by_id(id: int) -> Entities.Sprig:
 		if s.id == id:
 			return s
 	return null
+
+
+## A prize behind a living guardian cannot be lifted.
+func object_locked(o: Entities.WorldObject) -> bool:
+	if o.guard_enemy < 0:
+		return false
+	var g: Entities.Enemy = enemy_by_id(o.guard_enemy)
+	return g != null and g.state != Entities.Enemy.State.DEAD
 
 
 func object_by_id(id: int) -> Entities.WorldObject:
@@ -300,12 +310,20 @@ func spawn_sprig(type_id: String, p: Vector3, state: int, maturity: int = 0) -> 
 	s.lag = 0.12 + r.randf() * 0.22 + (t.lag_bias if t != null else 0.0)
 	s.phase = r.randf() * TAU
 	s.yaw = r.randf() * TAU
+	# a personality, fixed at birth (drawn after the old rolls, so nothing earlier shifts)
+	s.trait_id = Traits.IDS[int(r.randf() * float(Traits.IDS.size())) % Traits.IDS.size()]
 	sprigs.append(s)
 	return s
 
 
 func kill_sprig(s: Entities.Sprig, cause: String) -> void:
 	if s.state == Entities.Sprig.State.DEAD:
+		return
+	# a sturdy sprig shrugs off the first blow that would have ended it
+	if s.trait_id == "sturdy" and not s.sturdy_used:
+		s.sturdy_used = true
+		s.stun = 1.2
+		events.push("shrugged", {"pos": s.pos, "type": s.type_id})
 		return
 	_detach(s)
 	s.state = Entities.Sprig.State.DEAD
@@ -460,6 +478,13 @@ func root_shrine(type_id: String, p: Vector3) -> Entities.Shrine:
 
 func on_enemy_felled(e: Entities.Enemy, cause: String) -> void:
 	hold.felled += 1
+	if e.purpose == "bounty":
+		# a bounty boss pays when it falls: seeds and relic value, more for a higher level
+		var pay: int = 300 * e.level
+		hold.value += pay
+		hold.queue_seeds("ember", 6 * e.level)
+		events.push("bounty", {"pos": e.pos, "value": pay, "seeds": 6 * e.level})
+	KnightSystem.grant_xp(self, KnightSystem.xp_for_enemy(self, e))
 	if not e.seed_id.is_empty():
 		var f: PackedStringArray = deltas["felled"]
 		f.append(e.seed_id)
@@ -551,9 +576,31 @@ func blocked(p: Vector3, margin: float) -> bool:
 ## The ground's own conditions on a walker's pace: snow drags at everything but Frost sprigs,
 ## sand at everything but Embers, jungle undergrowth at everything but Thorns. Moths fly over
 ## it all. The gnome feels each a little ("knight"). Deterministic, from the climate there.
+## The day's weather, from the seed and the day alone: clear, rain or fog. A fourth of days are
+## wet, a fifth are foggy. Rain slows Embers and quickens Tide; fog shortens how far beasts notice.
+func weather() -> String:
+	if _weather_day != clock.day:
+		var r := Rng.stream("%s:weather:%d" % [seed_str(), clock.day])
+		var x: float = r.randf()
+		_weather = "rain" if x < 0.25 else ("fog" if x < 0.45 else "clear")
+		if clock.day <= 1:
+			_weather = "clear" # the first day is always fair
+		_weather_day = clock.day
+	return _weather
+
+
 func ground_mult(p: Vector3, type_id: String) -> float:
 	if type_id == "moth":
 		return 1.0
+	if weather() == "rain":
+		if type_id == "ember":
+			return 0.9 * _climate_mult(p, type_id)
+		if type_id == "tide":
+			return 1.08 * _climate_mult(p, type_id)
+	return _climate_mult(p, type_id)
+
+
+func _climate_mult(p: Vector3, type_id: String) -> float:
 	var cl: Vector3 = field.climate(p.x, p.z)
 	if cl == Vector3.ZERO:
 		return 1.0

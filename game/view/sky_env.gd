@@ -14,11 +14,20 @@ var attrs: CameraAttributesPractical
 var _snow: GPUParticles3D
 var _dust: GPUParticles3D
 var _spores: GPUParticles3D
+var _rain: GPUParticles3D
+var _weather: String = "clear"
+var _wet: float = 0.0 # eased 0..1: how much of the day's weather is on the land
+var _fogginess: float = 0.0
 
 
 ## Each frame: where he is (particles follow him) and what climate that is.
 func follow(at: Vector3, cl: Vector3, cam_dist: float, delta: float) -> void:
 	climate_here = climate_here.lerp(cl, clampf(delta * 0.6, 0.0, 1.0))
+	_wet = move_toward(_wet, 1.0 if _weather == "rain" else 0.0, delta * 0.12)
+	_fogginess = move_toward(_fogginess, 1.0 if _weather == "fog" else 0.0, delta * 0.12)
+	_rain.global_position = at + Vector3(0.0, 12.0, 0.0)
+	_rain.amount_ratio = _wet
+	_rain.emitting = _wet > 0.02
 	for p: GPUParticles3D in [_snow, _dust, _spores]:
 		p.global_position = at + Vector3(0.0, 9.0, 0.0)
 	_snow.amount_ratio = clampf(climate_here.x * 1.2 - 0.1, 0.0, 1.0)
@@ -30,6 +39,11 @@ func follow(at: Vector3, cl: Vector3, cam_dist: float, delta: float) -> void:
 	# the miniature look: what is far beyond the gnome softens
 	attrs.dof_blur_far_distance = cam_dist + 16.0
 	attrs.dof_blur_far_transition = 28.0 + cam_dist
+
+
+## The day's weather ("clear", "rain", "fog"), eased in over about eight seconds.
+func set_weather(w: String) -> void:
+	_weather = w
 
 
 func _particles(col: Color, size: float, count: int, fall: float, spread: float) -> GPUParticles3D:
@@ -96,7 +110,7 @@ func build(p: PaletteData) -> void:
 	e.fog_enabled = true
 	e.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 	e.fog_sky_affect = 0.35
-	e.fog_aerial_perspective = 0.3
+	e.fog_aerial_perspective = 0.5 # far hills pick up the sky's colour: the distance reads as layers
 	e.volumetric_fog_enabled = true
 	e.volumetric_fog_density = 0.012
 	e.volumetric_fog_anisotropy = 0.55
@@ -131,6 +145,14 @@ func build(p: PaletteData) -> void:
 	_snow = _particles(Color(1.0, 1.0, 1.0, 0.9), 0.06, 1100, 2.0, 25.0)
 	_dust = _particles(Color(0.95, 0.85, 0.6, 0.45), 0.04, 500, 0.6, 80.0)
 	_spores = _particles(Color(0.85, 1.0, 0.6, 0.8), 0.045, 400, 0.3, 180.0)
+	_rain = _particles(Color(0.7, 0.8, 0.95, 0.55), 0.035, 1500, 14.0, 4.0)
+	_rain.lifetime = 1.2
+	_rain.preprocess = 1.0
+	(_rain.process_material as ParticleProcessMaterial).turbulence_enabled = false
+	(_rain.process_material as ParticleProcessMaterial).direction = Vector3(0.12, -1.0, 0.05)
+	(_rain.process_material as ParticleProcessMaterial).emission_box_extents = Vector3(22.0, 2.0, 22.0)
+	((_rain.draw_pass_1 as SphereMesh)).height = 0.5
+	((_rain.draw_pass_1 as SphereMesh)).radius = 0.012
 	sun = DirectionalLight3D.new()
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
@@ -186,9 +208,11 @@ func apply(time: float, day_s: float, night_s: float) -> void:
 	sky_mat.sky_horizon_color = sky_mat.sky_horizon_color.lerp(day_fog, (cl.x + cl.y + cl.z) * 0.5 * (1.0 - n))
 	e.volumetric_fog_albedo = e.fog_light_color
 	e.volumetric_fog_density = lerpf(0.0052, 0.02, n)
-	e.ambient_light_energy = lerpf(pal.num("ambient_energy_day"), pal.num("ambient_energy_night"), n)
+	e.fog_density *= 1.0 + _fogginess * 2.2 + _wet * 0.6
+	e.volumetric_fog_density *= 1.0 + _fogginess * 2.5
+	e.ambient_light_energy = lerpf(pal.num("ambient_energy_day"), pal.num("ambient_energy_night"), n) * (1.0 - 0.18 * _wet)
 	sun.light_color = pal.col("sun_day").lerp(pal.col("sun_night"), n).lerp(pal.col("sun_dusk"), glow * 0.7)
-	sun.light_energy = lerpf(pal.num("sun_energy_day"), pal.num("sun_energy_night"), n)
+	sun.light_energy = lerpf(pal.num("sun_energy_day"), pal.num("sun_energy_night"), n) * (1.0 - 0.45 * _wet - 0.25 * _fogginess)
 	# the sun arcs low-high-low over the day; the moon crosses back over the night; the light is
 	# a blend of the two by darkness, so it slides, it never jumps
 	var day_pitch: float = -18.0 - (absf(pal.num("sun_pitch_day_deg")) - 18.0) * sin(PI * sun_t)

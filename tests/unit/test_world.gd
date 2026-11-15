@@ -126,10 +126,13 @@ func test_a_boss_stomp_flattens_all_but_stone_and_throws_off_riders() -> void:
 	boss.move_i = 1 # its stomp is next
 	w.knight.pos = w.ground(Vector3(0.0, 0.0, -60.0))
 	var ember: Entities.Sprig = w.spawn_sprig("ember", c + Vector3(0.0, 0.0, 3.0), Entities.Sprig.State.IDLE)
+	ember.trait_id = ""
 	ember.stun = 999.0
 	var stone: Entities.Sprig = w.spawn_sprig("stone", c + Vector3(0.4, 0.0, 3.0), Entities.Sprig.State.IDLE)
+	stone.trait_id = ""
 	stone.stun = 999.0
 	var rider: Entities.Sprig = w.spawn_sprig("ember", c, Entities.Sprig.State.ATTACK)
+	rider.trait_id = ""
 	rider.enemy_id = boss.id
 	rider.latched = true
 	var slammed: bool = false

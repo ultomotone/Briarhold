@@ -440,6 +440,28 @@ void vertex() {
 		VERTEX.x *= mix(1.0, 0.35, f);
 		VERTEX.z -= abs(VERTEX.x) * 0.5 * f;
 	}
+	// idle character, each sprig on its own clock and its own habit: a look about, a little hop,
+	// a stretch up on tiptoe. Only when it is standing still and free.
+	float idle = (1.0 - clamp(moving * 4.0, 0.0, 1.0)) * (1.0 - INSTANCE_CUSTOM.w);
+	if (idle > 0.5 && buried < 0.5) {
+		float habit = floor(fract(phase * 7.31) * 3.0);
+		float cyc = fract(TIME * (0.07 + 0.03 * fract(phase * 3.7)) + phase);
+		float on = smoothstep(0.0, 0.08, cyc) * (1.0 - smoothstep(0.16, 0.24, cyc));
+		if (habit < 0.5) {
+			// look about: the whole body turns a little, one way then the other
+			float a = sin(cyc * 40.0) * 0.5 * on;
+			float cs = cos(a);
+			float sn = sin(a);
+			VERTEX.xz = vec2(VERTEX.x * cs - VERTEX.z * sn, VERTEX.x * sn + VERTEX.z * cs);
+		} else if (habit < 1.5) {
+			// hop
+			VERTEX.y += abs(sin(cyc * 60.0)) * 0.18 * on;
+		} else {
+			// stretch up, the crown reaching
+			VERTEX.y += clamp(VERTEX.y, 0.0, 1.8) * 0.14 * on;
+			VERTEX.xz *= 1.0 - 0.06 * on;
+		}
+	}
 	// leaning into the run: the higher up, the further forward, and the stem trails behind it
 	float lean = moving * 0.22;
 	VERTEX.z += lean * clamp(VERTEX.y, 0.0, 1.8) * 0.42;

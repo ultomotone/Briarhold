@@ -10,6 +10,11 @@ version or kill it.
   hearth-snuffing, S010f the hut. Finish condition: a Hold that runs itself through a night
   without him touching it. Budget: two runs. Opened 2026-11-13.
 
+- **Owner pass, what is left.** Role icons over sprigs and on the chips; sprig levels (XP by role);
+  bounty board and personal bests in the Journal; boss respawn after five days at a level higher; the sim's
+  cheap tick for far zones; sound (CC0 only unless he approves another licence). Finish condition: S043,
+  S046, S048, S050, S051, S052 ticked. Budget: three runs. Opened 2026-11-13.
+
 ## Someday
 
 - **Wardens' bodies.** When Wardens land (Arc 5) they need a second silhouette read on the same

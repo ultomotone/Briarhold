@@ -16,7 +16,7 @@ func build(p: PaletteData, m: Main) -> void:
 	main = m
 	layer = 10
 	var bg := ColorRect.new()
-	bg.color = Color(0.05, 0.07, 0.08, 0.72)
+	bg.color = Color(0.05, 0.07, 0.08, 0.34)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	var centre := CenterContainer.new()
@@ -42,6 +42,9 @@ func build(p: PaletteData, m: Main) -> void:
 	var b_load := UiKit.button(pal, "Load")
 	b_load.pressed.connect(func() -> void: _toggle_loads())
 	_menu.add_child(b_load)
+	var b_tut := UiKit.button(pal, "Tutorial")
+	b_tut.pressed.connect(func() -> void: main.open_journal("Controls"))
+	_menu.add_child(b_tut)
 	var b_set := UiKit.button(pal, "Settings")
 	b_set.pressed.connect(func() -> void: _settings.visible = not _settings.visible)
 	_menu.add_child(b_set)

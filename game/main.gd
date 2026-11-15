@@ -24,6 +24,8 @@ var fx: FxView
 var nav: NavPaths
 var hud: Hud
 var screen_fx: ScreenFx
+var journal: Journal
+var _journal_from: int = Mode.PLAY
 var title: Title
 var pause: Pause
 var settings: SettingsStore
@@ -34,6 +36,7 @@ var _shot_whistle: bool = false
 var _shot_move: Vector3 = Vector3.ZERO # shot seam: hold this direction, as a key would
 var _shot_swing: bool = false # shot seam: keep swinging
 var _orbiting: bool = false # middle mouse button held: drag turns and tilts the camera
+var _backdrop_t: float = 0.0
 var _hit_stop: float = 0.0 # seconds the sim is held after a landed blow: the weight of a hit
 var _spread: float = 0.0 # how far the squad has strayed from him (the camera makes room)
 
@@ -62,12 +65,16 @@ func _ready() -> void:
 	pause = Pause.new()
 	pause.build(pal, self)
 	add_child(pause)
+	journal = Journal.new()
+	journal.build(pal, self)
+	add_child(journal)
 	title = Title.new()
 	title.build(pal, self)
 	add_child(title)
 	hud.visible = false
 	pause.visible = false
 	if not _shot_mode:
+		_start_backdrop()
 		title.open()
 
 
@@ -124,7 +131,54 @@ func quit_to_title() -> void:
 	screen_fx.visible = false
 	hud.visible = false
 	pause.visible = false
+	_start_backdrop()
 	title.open()
+
+
+## The home screen's backdrop: the world of his latest save (or a fixed showcase one) standing
+## still while the camera drifts round the Hold. Never stepped: it is scenery.
+func _start_backdrop() -> void:
+	var w: SimWorld = null
+	var slots: Array[Dictionary] = SaveStore.list_slots()
+	if not slots.is_empty():
+		var best: Dictionary = slots[0]
+		for s: Dictionary in slots:
+			if int(s["saved_at"]) > int(best["saved_at"]):
+				best = s
+		var doc: Dictionary = SaveStore.read(str(best["slot"]))
+		if not doc.is_empty():
+			w = Serialize.from_doc(tables, doc)
+	if w == null:
+		w = SimWorld.new(tables, 7)
+		Worldgen.populate(w)
+	w.enemies.clear()
+	_mount(w)
+	slot = ""
+	mode = Mode.TITLE
+	title.visible = true
+	hud.visible = false
+	screen_fx.visible = false
+	pause.visible = false
+	world_view.set_labels_visible(false)
+	rig.dist_target = 20.0
+	rig.dist = 20.0
+	rig.pitch_target = 30.0
+	rig.pitch_deg = 30.0
+	sim.clock.time = sim.clock.day_seconds * 0.25
+	_backdrop_t = 0.0
+
+
+func _backdrop_follow(delta: float) -> void:
+	_backdrop_t += delta
+	var ang: float = _backdrop_t * 0.04
+	var radius: float = 30.0 + 14.0 * sin(_backdrop_t * 0.023)
+	var at: Vector3 = sim.ground(sim.hold.pos + Vector3(cos(ang), 0.0, sin(ang)) * radius)
+	rig.yaw_target = -ang + PI * 0.5
+	rig.dist_target = 20.0 + 6.0 * sin(_backdrop_t * 0.05)
+	rig.pitch_target = 26.0 + 8.0 * sin(_backdrop_t * 0.031)
+	rig.follow(at, delta)
+	# the light drifts through the day, and the dark is kept short so the land stays in view
+	sim.clock.time = fmod(sim.clock.time + delta * 5.0, sim.clock.day_seconds * 0.96)
 
 
 func _fresh_slot() -> String:
@@ -164,6 +218,13 @@ func _mount(w: SimWorld) -> void:
 	knight_view.on_step = Callable(fx, "dust")
 	_hit_stop = 0.0
 	rig.trauma = 0.0
+	# a fresh view for a fresh game (the home screen's pan leaves the camera low and far)
+	rig.yaw_target = 0.0
+	rig.yaw = 0.0
+	rig.pitch_target = 48.0
+	rig.pitch_deg = 48.0
+	rig.dist_target = 12.0
+	rig.dist = 12.0
 	rig.focus = sim.knight.pos
 	rig.follow(sim.knight.pos, 1.0)
 	sim.nav_dirty = true
@@ -191,10 +252,45 @@ func _unmount() -> void:
 	nav = null
 
 
+## The Journal holds the world still, like the pause menu; closing it puts things back as they were.
+func open_journal(tab: String = "Controls") -> void:
+	_journal_from = mode
+	if mode == Mode.PLAY:
+		mode = Mode.PAUSE
+	journal.open(tab)
+
+
+func close_journal() -> void:
+	journal.close()
+	if _journal_from == Mode.PLAY and mode == Mode.PAUSE and not pause.visible:
+		mode = Mode.PLAY
+
+
 # ---- input -> commands ----------------------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
 	if mode == Mode.TITLE:
+		return
+	var key: InputEventKey = event as InputEventKey
+	if key != null and key.pressed and not key.echo and key.keycode == KEY_J:
+		if journal.visible:
+			close_journal()
+		else:
+			open_journal("Controls")
+		get_viewport().set_input_as_handled()
+		return
+	if mode == Mode.PLAY and key != null and key.pressed and not key.echo:
+		if key.keycode == KEY_B:
+			rig.toggle_behind()
+			get_viewport().set_input_as_handled()
+			return
+		if key.keycode == KEY_CTRL:
+			cmd.dodge_pressed = true
+			get_viewport().set_input_as_handled()
+			return
+	if event.is_action_pressed("pause") and journal.visible:
+		close_journal()
+		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("pause"):
 		if mode == Mode.PLAY:
@@ -298,6 +394,9 @@ func _feel(ev: Dictionary) -> void:
 				elif cause == "Backstrike":
 					rig.add_trauma(0.22)
 					_hit_stop = maxf(_hit_stop, 0.08)
+				elif cause == "Finisher":
+					rig.add_trauma(0.34)
+					_hit_stop = maxf(_hit_stop, 0.11)
 		"slam", "erupt":
 			var d: float = Vector2(ev["pos"].x - kpos.x, ev["pos"].z - kpos.z).length()
 			rig.add_trauma(clampf(1.0 - d / 24.0, 0.0, 1.0) * 0.6)
@@ -315,6 +414,8 @@ func _process(delta: float) -> void:
 	var k: Entities.Knight = sim.knight
 	var kp: Vector3 = k.prev.lerp(k.pos, alpha)
 	var kvel: Vector3 = k.vel if k.down_t < 0.0 else Vector3.ZERO
+	if mode == Mode.TITLE:
+		_backdrop_follow(delta)
 	if mode == Mode.PLAY:
 		# how far the squad has strayed: the camera widens to keep them in frame
 		var sum: float = 0.0
@@ -324,6 +425,7 @@ func _process(delta: float) -> void:
 				sum += SimWorld.flat_dist(s.pos, k.pos)
 				n += 1
 		_spread = sum / float(n) if n > 0 else 0.0
+		rig.track_facing(k.yaw, delta)
 		rig.follow(kp, delta, kvel, _spread)
 		_update_cursor()
 	# tall things cut a window round him (Cutout)
@@ -334,7 +436,9 @@ func _process(delta: float) -> void:
 	var swing: float = -1.0
 	if k.swing_t >= 0.0:
 		swing = k.swing_t / maxf(0.01, tables.wn("knight", "swing_seconds", 0.44))
-	knight_view.pose(kp, k.yaw, swing, kvel, k.down_t, delta)
+	knight_view.dodge_t = k.dodge_t
+	knight_view.pose(kp, k.yaw, swing, kvel, k.down_t, delta, _threat_near(k.pos))
+	sky.set_weather(sim.weather())
 	sprig_view.update(sim, alpha, k.selected_type, delta, _elapsed)
 	world_view.update(sim, alpha, _elapsed)
 	fx.tick(delta)
@@ -350,6 +454,19 @@ func _process(delta: float) -> void:
 	else:
 		fx.arc(PackedVector3Array(), false)
 	hud.update(sim, fx.notes(), cursor)
+
+
+## A beast that means it is close: the sword comes out.
+func _threat_near(p: Vector3) -> bool:
+	for e: Entities.Enemy in sim.enemies:
+		if e.state == Entities.Enemy.State.SLEEP or e.state == Entities.Enemy.State.DEAD or e.state == Entities.Enemy.State.BURROW:
+			continue
+		var et: Types.EnemyType = sim.enemy_type(e)
+		if et.prey:
+			continue
+		if SimWorld.flat_dist(e.pos, p) < 10.0:
+			return true
+	return false
 
 
 ## True when a sprig landing at p would have something to do there: an enemy, a load, a closed gate.
@@ -413,6 +530,8 @@ func shot_pose(name: String) -> void:
 			_shot_whistle = true
 		"village":
 			_shot_village()
+		"hills":
+			_shot_hills()
 		"run":
 			_shot_run()
 		"swing":
@@ -435,6 +554,33 @@ func shot_pose(name: String) -> void:
 			if name.begins_with("region:"):
 				_shot_whistle = false
 				_shot_to_region(name.substr(7))
+
+
+## Shot seam: below the highest ground in the field, looking up at it from a long way back.
+func _shot_hills() -> void:
+	_shot_move = Vector3.ZERO
+	_shot_swing = false
+	sim.enemies.clear()
+	var best := Vector3.ZERO
+	var best_h: float = -99.0
+	var b: float = sim.field.bound - 20.0
+	var x: float = -b
+	while x <= b:
+		var z: float = -b
+		while z <= b:
+			var hh: float = sim.field.height_at(x, z)
+			if hh > best_h and not sim.blocked_wide(Vector3(x, 0.0, z), 3.0):
+				best_h = hh
+				best = Vector3(x, 0.0, z)
+			z += 10.0
+		x += 10.0
+	var away: Vector3 = (sim.hold.pos - best)
+	away.y = 0.0
+	away = away.normalized()
+	_shot_stand(best + away * 45.0, atan2(-away.x, -away.z), 34.0)
+	rig.pitch_target = 24.0
+	rig.pitch_deg = 24.0
+	print("HILLS highest %.1f m" % best_h)
 
 
 ## Shot seam: a Hold with four posts up, a fifth half-built, bundles lying about, the hearth fed.

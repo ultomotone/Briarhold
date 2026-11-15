@@ -110,5 +110,5 @@ func test_golden_v4_fixture_loads() -> void:
 func test_v3_save_migrates_to_an_empty_village() -> void:
 	var v: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/save-v3.json"))
 	var m: Dictionary = Migrate.run(v)
-	assert_eq(int(m["schemaVersion"]), 4)
+	assert_eq(int(m["schemaVersion"]), Migrate.CURRENT)
 	assert_eq((m["village"]["posts"] as Array).size(), 0)

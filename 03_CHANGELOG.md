@@ -1,5 +1,81 @@
 # CHANGELOG — decisions with reasoning, newest first
 
+## 2026-11-13 — S000k: growth, a living field, height and weather (owner pass, batches B to D)
+
+Continuing the plan he approved. Built and gated; what is not built is named at the end.
+
+- **Builders and the camp level.** Idle sprigs inside the ring now fetch stalk bundles on their own
+  (up to 16 m) and mend hurt posts (4 health a second each). The camp has a level, 1 to 4: a level per
+  three posts raised plus one for a well-fed hearth; each level past the first widens the safe ring a metre.
+- **The gnome grows.** XP by doing (felling beasts, bringing loads home, raising posts; bosses pay four
+  times), levels at 30 x level^1.4, a point per level to spend on Vigor (+10 health), Edge (+10% sword
+  damage) or Stride (+4% pace), ten each. Journal, Gnome tab. Save v5 (`gnome`), idempotent migration,
+  golden `save-v5.json`.
+- **Sprig personalities.** Each sprig has one fixed trait: Brave (+15% damage), Keen (+12% carry speed),
+  Sturdy (survives the first deadly blow), Cheery (+6% walk speed). Saved per sprig; the Squad tab counts them.
+  Beast tests pin sprigs to no trait so their counts stay the beast's doing.
+- **Wandering, and nobody stays put.** Hogs, toads and puffs roam now, and every roamer moves house every
+  70 to 160 s (a leap of 14 to 36 m, never into the Hold's ring), so the field drifts.
+- **Climate natives.** Rime Hog and Glacier Shellback (snow), Dune Mole and Dust Toad (sand), Spore Puff and
+  Canopy Hog (jungle), three of each by default, placed only where their climate runs deep (0.6 or more).
+- **Bosses with a purpose and a level.** Each arena's boss is a guardian (its Heartroot and relic stay
+  locked until it falls; sprigs will not lift them) or a bounty (the Hollow Queen pays 300 x level value and
+  6 x level seeds). Level is 2 plus a level per 120 m from the Hold; health scales 30% a level and the
+  damage it deals 15% a level. The boss bar and the arena message say which.
+- **A night roster.** Stalkers always; Gloom Moths from night 4 (fast, fragile); Husks from night 7 (slow,
+  armoured in front, chew a post three times as fast). Counts grow with the day. The dusk line, the
+  Journal and the spawn all use one function (`raid_mix`).
+- **Height.** Broad highlands add up to 19 m of hill (the highest point in a seed is about 21 m) and sink
+  a few valleys; slopes stay walkable (the test caps them). Aerial perspective is up, so the far hills read
+  as layers of haze. The ground is now zones of 80 m, each its own mesh with a 330 m draw distance and a
+  fade, so only what is in view is drawn.
+- **A low follow camera.** B toggles a camera behind him (pitch 14, close) that swings round as he turns; the
+  orbit pitch floor drops from 22 to 8 degrees.
+- **Combo, roll and weather.** Three sword swings inside 0.55 s each: the third is a Finisher (wider arc,
+  longer reach, 1.6 times the damage, harder hit-stop and shake, bigger sparks). Ctrl rolls him in the
+  direction of travel (0.32 s, 10.5 m/s, nothing hits him, 0.9 s cooldown, a tumble animation). Weather is
+  the day's, from the seed and the day: clear, rain (Embers 10% slower, Tide 8% faster, rain falls, the light
+  dims) or fog (beasts notice from 30% nearer, denser haze); the first day is always fair.
+- **Splat and splash.** Ground stains that fade (crater from a stomp or eruption, scorch from breath,
+  a dark mark where a beast fell, in its own colour), a splash where a sprig drowns. 28 stains pooled.
+
+**Gate.** import, check, 128 tests (was 111), eighteen shots read (new: hills).
+
+**Not built.** Role icons over sprigs (the Journal's Squad tab explains the roles; the chip is just a count); sprig
+levels (traits only); a bounty board and personal bests in the Journal; boss respawn after five days; the
+simulation does not yet slow down far zones (the zones are for drawing only); sound. Nothing is hand-played.
+
+## 2026-11-13 — S000j: the owner pass, batch A (character, home screen, Journal, overlays)
+
+After the grilling (every recommendation accepted) he said do it all. Batch A is built; batches B
+(roles, builders, levels), C (roaming, climate fauna, bosses with a purpose, night roster) and D
+(elevation, zones, follow camera, splat and splash, combos, dodge, weather effects) are open.
+
+- **The gnome has character.** The sword rides sheathed on his back and comes out (blade appears
+  in the hand, the back sword vanishes) when a hostile beast that means it is within 10 m or he
+  strikes; it goes away 4 s after the last threat. While it is away he is goofy: a bigger bounce,
+  a waddle, a wider stride, arms swinging free, a floppier cap. In a fight the goofiness fades to
+  the weighted run. Standing still he scratches his beard, checks his cap, yawns and stretches, or
+  shifts foot to foot, a new one every five seconds. Reduced motion turns it off.
+- **Sprigs have quirks.** In the shader, a free standing sprig looks about, hops or stretches up,
+  each on its own clock and with its own habit.
+- **The home screen.** The title floats over the world of his latest save (or a fixed showcase
+  world), never stepped, while the camera drifts slowly round the Hold and the light drifts
+  through the day. The world names are hidden behind it. Starting a game resets the camera.
+- **Overlays.** The key hints are gone from the screen (a small "J Journal" stays). The top-left
+  panel is a sun and moon dial with the day number (no bars, no digits). Health shows only when he
+  is hurt, was hit lately or a beast is near, and fades out after. The Hold total panel is gone from
+  the screen. The type chips say only how many are with you.
+- **The Journal (J), and a Tutorial item.** Tabs: Controls (the key legend), Hold (everything that
+  left the screen), Squad (each type: with you, in the field, inside, and what it does), Tonight
+  (what the dusk brings), Record. Opened from the title ("Tutorial"), the pause menu ("Journal",
+  "Tutorial") or J; it holds the world still. The pause menu's inline control list moved here.
+- **Radar and routes (earlier in the session).** Carry route lines removed; every sprig is on the
+  minimap, the ones left standing dim and ringed.
+
+**Not done, by design of the pass.** B, C, D above. Nothing here is hand-played; shots read: village,
+forest, swing, whistle, desktop, title.
+
 ## 2026-11-13 — S000i: unstick, the night made visible, feel, legibility, the village begun (owner-present session)
 
 His ask: do all of it. Done below; what is not done is named.

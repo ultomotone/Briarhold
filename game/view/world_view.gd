@@ -1087,6 +1087,18 @@ func _build_posy(po: Entities.Posy) -> void:
 
 # ---- per-frame ----------------------------------------------------------------------------------
 
+## The names floating over shrines and the Hold: off behind the home screen.
+func set_labels_visible(on: bool) -> void:
+	var stack: Array[Node] = [self]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for c: Node in n.get_children():
+			if c is Label3D:
+				(c as Label3D).visible = on
+			else:
+				stack.append(c)
+
+
 ## A beast was struck: it flinches (squashes and recoils) for a fifth of a second.
 func hit(enemy_id: int) -> void:
 	_hit_at[enemy_id] = _now
@@ -1354,7 +1366,6 @@ func _sync_objects(w: SimWorld, alpha: float) -> void:
 		n.position = p + Vector3(0.0, lift, 0.0)
 		n.rotation.y = o.yaw
 		_sync_carry_label(w, n, o)
-	_draw_carry_lines(w)
 	for id: Variant in _objects.keys():
 		if not seen.has(id):
 			var n: Node3D = _objects[id]
@@ -1713,15 +1724,32 @@ func _make_enemy(e: Entities.Enemy) -> Node3D:
 			_beetle(body, et, tint)
 		"night_stalker":
 			_stalker(body, et, tint)
-		"cinder_hog", "mire_hog":
-			_hog(body, et, tint, pal.col("hazard_poison") if et.breath_hazard == "poison" else pal.col("vent_fire"))
-		"pounce_toad":
+		"cinder_hog", "mire_hog", "rime_hog", "canopy_hog":
+			var glow: Color = pal.col("vent_fire")
+			if et.breath_hazard == "poison":
+				glow = pal.col("hazard_poison")
+			elif et.breath_hazard == "freeze":
+				glow = pal.col("sprig_frost")
+			_hog(body, et, tint, glow)
+		"pounce_toad", "dust_toad":
 			_toad(body, et, tint)
-		"shellback":
+		"shellback", "glacier_shellback":
 			_shellback(body, et, tint)
-		"gale_puff":
+		"gale_puff", "spore_puff":
 			_puff_body(body, et, tint)
-		"hollow_mole":
+		"gloom_moth":
+			_puff_body(body, et, tint)
+			for sx: float in [-0.18, 0.18]:
+				var eye := _mesh(_ico(0.08), _mat(pal.col("enemy_night_eye"), 0.3, 0.0, pal.col("enemy_night_eye"), 7.0))
+				eye.position = Vector3(sx, et.height * 0.6, et.radius * 0.8)
+				body.add_child(eye)
+		"husk":
+			_shellback(body, et, tint)
+			for sx: float in [-0.25, 0.25]:
+				var eye2 := _mesh(_ico(0.09), _mat(pal.col("enemy_night_eye"), 0.3, 0.0, pal.col("enemy_night_eye"), 7.0))
+				eye2.position = Vector3(sx, et.height * 0.75, et.radius * 0.95)
+				body.add_child(eye2)
+		"hollow_mole", "dune_mole":
 			_mole(n, body, et, tint)
 		"thornback_behemoth":
 			_grub(body, et, tint)

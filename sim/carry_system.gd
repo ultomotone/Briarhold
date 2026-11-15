@@ -9,7 +9,7 @@ extends RefCounted
 
 
 static func join(w: SimWorld, s: Entities.Sprig, o: Entities.WorldObject) -> void:
-	if o.taken or o.carriers.size() >= o.max_carriers:
+	if o.taken or o.carriers.size() >= o.max_carriers or w.object_locked(o):
 		w.set_state(s, Entities.Sprig.State.IDLE)
 		return
 	var j: Entities.CarryJob = w.job_for_object(o.id)
@@ -123,7 +123,7 @@ static func step(w: SimWorld, dt: float) -> void:
 				s.yaw = SimWorld.yaw_toward(s.pos, o.pos, s.yaw)
 				strength += w.sprig_type(s).strength
 				on_count += 1
-				mat_sum += w.maturity_mult(s)
+				mat_sum += w.maturity_mult(s) * Traits.carry_mult(s)
 		if on_count == 0:
 			j.moving = false
 			continue
@@ -291,6 +291,7 @@ static func _finish(w: SimWorld, o: Entities.WorldObject) -> void:
 		if room < seeds:
 			text += " (%d kept inside: field full)" % (seeds - room)
 	o.taken = true
+	KnightSystem.grant_xp(w, int({"pellet": 2, "corpse": 3, "relic": 5, "heartroot": 12, "shrine": 8, "stalk": 1}.get(o.kind, 1)))
 	if not o.seed_id.is_empty():
 		var taken: PackedStringArray = w.deltas["taken"]
 		taken.append(o.seed_id)

@@ -31,6 +31,12 @@ func build(p: PaletteData, m: Main) -> void:
 		main.mode = Main.Mode.PLAY
 		close())
 	menu.add_child(b_resume)
+	var b_journal := UiKit.button(pal, "Journal")
+	b_journal.pressed.connect(func() -> void: main.open_journal("Hold"))
+	menu.add_child(b_journal)
+	var b_tut := UiKit.button(pal, "Tutorial")
+	b_tut.pressed.connect(func() -> void: main.open_journal("Controls"))
+	menu.add_child(b_tut)
 	var b_save := UiKit.button(pal, "Save")
 	b_save.pressed.connect(func() -> void: main.save_game("by hand"))
 	menu.add_child(b_save)
@@ -40,29 +46,6 @@ func build(p: PaletteData, m: Main) -> void:
 	var b_quit := UiKit.button(pal, "Quit to title")
 	b_quit.pressed.connect(func() -> void: main.quit_to_title())
 	menu.add_child(b_quit)
-	var controls := UiKit.panel(pal, 0.85)
-	row.add_child(controls)
-	var cv := VBoxContainer.new()
-	cv.add_theme_constant_override("separation", 3)
-	controls.add_child(cv)
-	cv.add_child(UiKit.label(pal, "Controls", 18, 1.0, true))
-	var lines: PackedStringArray = [
-		"W A S D   move",
-		"Right-click   walk there",
-		"Left-click   sword (behind a foe: backstrike)",
-		"Space   throw the selected sprig at the cursor",
-		"R (hold)   whistle: the ring grows, sprigs come",
-		"X   dismiss the squad into piles by type",
-		"C   charge the selected type at the cursor",
-		"Shift (hold)   swarm the squad toward the cursor",
-		"Q / E   select sprig type",
-		"F (hold)   pluck sprouts; beside a shrine, take sprigs from inside it",
-		"G (hold)   beside a shrine, send the squad of its type inside (safe for the night)",
-		"Z / V   turn the camera · wheel zooms",
-		"Esc   this menu",
-	]
-	for l: String in lines:
-		cv.add_child(UiKit.label(pal, l, 13, 0.85))
 	_settings = SettingsPanel.new()
 	_settings.build(pal, main.settings, Callable(self, "_settings_changed"))
 	_settings.visible = false

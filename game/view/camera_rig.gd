@@ -10,7 +10,7 @@ extends Node3D
 
 const DIST_MIN: float = 6.0
 const DIST_MAX: float = 46.0
-const PITCH_MIN: float = 22.0
+const PITCH_MIN: float = 8.0
 const PITCH_MAX: float = 82.0
 const BASE_FOV: float = 48.0
 const LEAD_MAX: float = 2.4
@@ -25,6 +25,9 @@ var dist_target: float = 12.0
 var focus: Vector3 = Vector3.ZERO
 var reduced_motion: bool = false
 var trauma: float = 0.0
+var behind: bool = false # B: a low camera that stays behind him, third-person
+var _saved_pitch: float = 48.0
+var _saved_dist: float = 12.0
 var _lead: Vector3 = Vector3.ZERO
 var _spread: float = 0.0
 var _fov_extra: float = 0.0
@@ -54,6 +57,26 @@ func zoom(notches: float) -> void:
 func orbit(rel: Vector2) -> void:
 	yaw_target -= rel.x * 0.0065
 	pitch_target = clampf(pitch_target + rel.y * 0.22, PITCH_MIN, PITCH_MAX)
+
+
+## Toggle the low follow camera: it drops behind him and swings round as he turns. Back again
+## restores the overhead view he had.
+func toggle_behind() -> void:
+	behind = not behind
+	if behind:
+		_saved_pitch = pitch_target
+		_saved_dist = dist_target
+		pitch_target = 14.0
+		dist_target = minf(dist_target, 7.5)
+	else:
+		pitch_target = _saved_pitch
+		dist_target = _saved_dist
+
+
+## While the follow camera is on: ease round to sit behind where he faces.
+func track_facing(yaw_face: float, delta: float) -> void:
+	if behind and not reduced_motion:
+		yaw_target = lerp_angle(yaw_target, yaw_face + PI, clampf(delta * 1.8, 0.0, 1.0))
 
 
 ## A jolt: 0.1 is a nudge, 0.5 a thump, 1.0 is the ground giving way. Adds up, capped at 1.

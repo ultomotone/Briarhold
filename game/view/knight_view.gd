@@ -40,10 +40,17 @@ var _beard_xv: float = 0.0
 var _flinch: float = 0.0
 var _land_squash: float = 0.0
 var _t: float = 0.0
+var _blade: Node3D # the blade and guard: hidden while the sword is away
+var _guard: Node3D
+var _back_sword: Node3D # the sword as it rides on his back
+var _armed_t: float = 0.0 # seconds the sword stays out after the last threat
+var _sword_out: float = 0.0 # 0 sheathed .. 1 drawn, eased
+var _idle_for: float = 0.0
 var _trail: MeshInstance3D
 var _trail_mesh: ImmediateMesh
 var _trail_pts: Array = [] # [tip: Vector3, base: Vector3, age: float]
 var reduced_motion: bool = false
+var dodge_t: float = -1.0 # >0 while rolling (set by the driver)
 
 
 func build(pal: PaletteData) -> void:
@@ -144,6 +151,22 @@ func build(pal: PaletteData) -> void:
 	var guard := _mesh(_box(0.22, 0.04, 0.05), m_steel)
 	guard.position = Vector3(0.0, 0.0, 0.32)
 	sword_pivot.add_child(guard)
+	_blade = blade
+	_guard = guard
+	# the same sword, sheathed across his back
+	_back_sword = Node3D.new()
+	_back_sword.position = Vector3(0.0, 0.62, -0.3)
+	_back_sword.rotation_degrees = Vector3(0.0, 0.0, 38.0)
+	body.add_child(_back_sword)
+	var sb := _mesh(_box(0.06, 0.8, 0.02), m_steel)
+	sb.position = Vector3(0.0, 0.25, 0.0)
+	_back_sword.add_child(sb)
+	var sg := _mesh(_box(0.2, 0.04, 0.04), m_steel)
+	sg.position = Vector3(0.0, -0.14, 0.0)
+	_back_sword.add_child(sg)
+	var sh := _mesh(_cyl(0.035, 0.18), m_boot)
+	sh.position = Vector3(0.0, -0.25, 0.0)
+	_back_sword.add_child(sh)
 	# shield arm: a pivot at the shoulder so the whole arm and shield swing with the stride
 	shield_pivot = Node3D.new()
 	shield_pivot.position = Vector3(-0.3, 0.62, 0.0)
@@ -184,7 +207,7 @@ func flinch(strength: float = 1.0) -> void:
 
 ## Called per frame with the interpolated position, yaw, the swing phase (0..1 or -1) and the sim's
 ## velocity (metres per second on the ground plane).
-func pose(p: Vector3, yaw: float, swing: float, vel: Vector3, down: float, delta: float) -> void:
+func pose(p: Vector3, yaw: float, swing: float, vel: Vector3, down: float, delta: float, threat: bool = false) -> void:
 	global_position = p
 	_t += delta
 	var dt: float = maxf(delta, 0.0001)
@@ -202,6 +225,17 @@ func pose(p: Vector3, yaw: float, swing: float, vel: Vector3, down: float, delta
 		body.rotation.x = lerpf(body.rotation.x, -PI * 0.5, clampf(delta * 6.0, 0.0, 1.0))
 		body.rotation.z = lerpf(body.rotation.z, 0.0, clampf(delta * 6.0, 0.0, 1.0))
 		body.position.y = 0.35
+		_fade_trail(delta, false)
+		return
+	if dodge_t > 0.0:
+		# the roll: a full forward tumble, tucked, low to the ground
+		var u: float = 1.0 - clampf(dodge_t / 0.32, 0.0, 1.0)
+		body.rotation = Vector3(u * TAU, 0.0, 0.0)
+		body.position = Vector3(0.0, 0.28 + sin(u * PI) * 0.12, 0.0)
+		_sword_out = 0.0
+		_blade.visible = false
+		_guard.visible = false
+		_back_sword.visible = true
 		_fade_trail(delta, false)
 		return
 	vel.y = 0.0
@@ -225,11 +259,22 @@ func pose(p: Vector3, yaw: float, swing: float, vel: Vector3, down: float, delta
 	var idle_w: float = 1.0 - clampf(spd_n * 3.0, 0.0, 1.0)
 	if spd > 0.25:
 		_walk_phase += delta * (3.2 + spd * 1.7)
+	# the sword is out while there is something to use it on, and for a few seconds after
+	if threat or swing >= 0.0:
+		_armed_t = 4.0
+	else:
+		_armed_t = maxf(0.0, _armed_t - delta)
+	_sword_out = move_toward(_sword_out, 1.0 if _armed_t > 0.0 else 0.0, delta * 5.0)
+	_blade.visible = _sword_out > 0.05
+	_guard.visible = _sword_out > 0.05
+	_back_sword.visible = _sword_out < 0.95
+	# how goofy: all of it on a stroll, none of it in a fight
+	var goof: float = (1.0 - _sword_out) * (0.0 if reduced_motion else 1.0)
 	var s: float = sin(_walk_phase)
 	var stride: float = clampf(spd_n, 0.0, 1.0)
 	for i: int in _legs.size():
 		var sgn: float = 1.0 if i == 0 else -1.0
-		var tgt: float = s * 0.75 * stride * sgn
+		var tgt: float = s * (0.75 + 0.35 * goof) * stride * sgn
 		_legs[i].rotation.x = lerpf(_legs[i].rotation.x, tgt, clampf(delta * 30.0, 0.0, 1.0))
 		# the trailing foot lifts a little
 		_legs[i].position.y = 0.3 + maxf(0.0, s * sgn) * 0.045 * stride
@@ -242,20 +287,20 @@ func pose(p: Vector3, yaw: float, swing: float, vel: Vector3, down: float, delta
 			on_step.call(p + right * side * 0.13 - fwd * 0.05, stride)
 	# bob with each step, a breath when he stands
 	var breath: float = sin(_t * 2.1)
-	var bob: float = absf(s) * 0.065 * stride * calm
+	var bob: float = absf(s) * (0.065 + 0.11 * goof) * stride * calm
 	body.position.y = lerpf(body.position.y, bob, clampf(delta * 24.0, 0.0, 1.0))
 	body.position.z = 0.0
 	body.rotation.x = _lean - _flinch * 0.32
-	body.rotation.z = _bank + s * 0.04 * stride * calm
+	body.rotation.z = _bank + s * (0.04 + 0.13 * goof) * stride * calm
 	body.rotation.y = 0.0
 	_tunic.scale = Vector3(1.0 + 0.012 * breath * idle_w, 1.05 + 0.024 * breath * idle_w - _flinch * 0.1, 0.9 + 0.012 * breath * idle_w + _flinch * 0.06)
 	# he glances about while standing, and the head counter-rolls with each stride
 	var glance: float = (sin(_t * 0.55) * 0.5 + sin(_t * 1.3 + 1.7) * 0.3) * idle_w * 0.5 * calm
 	_head.rotation.y = lerpf(_head.rotation.y, glance, clampf(delta * 5.0, 0.0, 1.0))
-	_head.rotation.z = -s * 0.03 * stride * calm
+	_head.rotation.z = -s * (0.03 + 0.1 * goof) * stride * calm
 	_head.rotation.x = -_lean * 0.5 + 0.02 * breath * idle_w
 	# the shield arm swings against the sword arm's stride
-	shield_pivot.rotation.x = lerpf(shield_pivot.rotation.x, -s * 0.5 * stride * calm, clampf(delta * 20.0, 0.0, 1.0))
+	shield_pivot.rotation.x = lerpf(shield_pivot.rotation.x, -s * (0.5 + 0.7 * goof) * stride * calm, clampf(delta * 20.0, 0.0, 1.0))
 	shield_pivot.rotation.z = 0.04 * breath * idle_w
 	# cap and beard: sprung followers of his acceleration (they overshoot, then settle)
 	var cap_tx: float = clampf(-a_f * 0.0028 - v_f * 0.014, -0.7, 0.45) * calm
@@ -305,9 +350,48 @@ func pose(p: Vector3, yaw: float, swing: float, vel: Vector3, down: float, delta
 		_head.rotation.y = -twist * 0.5
 		_push_trail(t >= 0.3 and t <= 0.66)
 	else:
-		sword_pivot.rotation_degrees = Vector3(-35.0 + s * 6.0 * stride * calm, 0.0, 0.0)
+		var hold_ang: float = lerpf(-5.0, -35.0, _sword_out)
+		sword_pivot.rotation_degrees = Vector3(hold_ang + s * lerpf(55.0, 6.0, _sword_out) * stride * calm, 0.0, goof * (6.0 + s * 8.0 * stride))
 		_push_trail(false)
+		_quirk(delta, idle_w, goof)
 	_fade_trail(delta, true)
+
+
+## Idle character: after a few seconds still he scratches his beard, checks his cap, yawns and
+## stretches, or shifts from foot to foot, a different one every few seconds. All on the pose; none
+## of it touches the sim.
+func _quirk(delta: float, idle_w: float, goof: float) -> void:
+	if idle_w < 0.95 or goof < 0.5:
+		_idle_for = 0.0
+		return
+	_idle_for += delta
+	if _idle_for < 3.0:
+		return
+	var span: float = 5.0
+	var k: float = (_idle_for - 3.0) / span
+	var which: int = int(k) % 4
+	var u: float = fmod(k, 1.0)
+	var w: float = sin(u * PI) # in, hold, out
+	w = clampf(w * 1.6, 0.0, 1.0)
+	match which:
+		0: # scratch the beard with the free hand
+			sword_pivot.rotation_degrees = Vector3(lerpf(sword_pivot.rotation_degrees.x, -100.0, w), 0.0, 0.0)
+			sword_pivot.rotation_degrees.x += sin(_t * 22.0) * 10.0 * w
+			_head.rotation.x += 0.12 * w
+		1: # check the cap
+			sword_pivot.rotation_degrees = Vector3(lerpf(sword_pivot.rotation_degrees.x, -165.0, w), 0.0, 0.0)
+			_head.rotation.x -= 0.25 * w
+			cap.rotation.z += sin(_t * 9.0) * 0.18 * w
+		2: # yawn and stretch
+			body.rotation.x -= 0.2 * w
+			_head.rotation.x -= 0.4 * w
+			sword_pivot.rotation_degrees = Vector3(lerpf(sword_pivot.rotation_degrees.x, -175.0, w), 0.0, 0.0)
+			shield_pivot.rotation.x = lerpf(shield_pivot.rotation.x, -2.9, w)
+			_tunic.scale.y += 0.06 * w
+		_: # shift from foot to foot, looking around
+			body.rotation.z += sin(_t * 5.0) * 0.1 * w
+			body.position.y += absf(sin(_t * 5.0)) * 0.04 * w
+			_head.rotation.y += sin(_t * 2.2) * 0.7 * w
 
 
 func _push_trail(active: bool) -> void:

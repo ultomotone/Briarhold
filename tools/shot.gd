@@ -53,6 +53,10 @@ func _ready() -> void:
 		await _settle(40)
 		if not await _capture("latest-%s.png" % pose):
 			return
+	main.shot_pose("hills")
+	await _settle(40)
+	if not await _capture("latest-hills.png"):
+		return
 	main.shot_pose("village")
 	await _settle(40)
 	if not await _capture("latest-village.png"):

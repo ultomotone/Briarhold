@@ -33,8 +33,8 @@ func test_height_within_amplitude() -> void:
 		var x: float = float(i % 20) * 7.0 - 70.0
 		var z: float = float(i / 20) * 7.0 - 70.0
 		var y: float = h.height_at(x, z)
-		# rough country scales relief up to 1.65x in the hills
-		assert_true(absf(y) <= h.amplitude * 1.7, "height %f within amplitude" % y)
+		# rough country scales relief up to 1.65x in the hills, and the highlands add up to 19 m
+		assert_true(y <= h.amplitude * 1.7 + 19.5 and y >= -h.amplitude * 1.7 - 5.6, "height %f within the relief" % y)
 
 
 func test_raycast_hits_ground() -> void:
@@ -48,3 +48,20 @@ func test_raycast_hits_ground() -> void:
 func test_raycast_misses_sky() -> void:
 	var h := Heightfield.new(5)
 	assert_eq(h.raycast(Vector3(0, 10, 0), Vector3(0, 1, 0), 50.0), Vector3.INF)
+
+
+func test_ground_is_walkable_everywhere() -> void:
+	# the highlands lift country tens of metres, but never into a wall a sprig cannot climb
+	var h := Heightfield.new(11)
+	var steepest: float = 0.0
+	var highest: float = -99.0
+	for i: int in range(-60, 60):
+		for j: int in range(-60, 60):
+			var x: float = float(i) * 4.0
+			var z: float = float(j) * 4.0
+			var y: float = h.height_at(x, z)
+			highest = maxf(highest, y)
+			steepest = maxf(steepest, absf(h.height_at(x + 3.0, z) - y) / 3.0)
+			steepest = maxf(steepest, absf(h.height_at(x, z + 3.0) - y) / 3.0)
+	assert_lt(steepest, 2.2, "no wall: crags were already near 60 degrees, the highlands add under 0.4 to a slope")
+	assert_gt(highest, 12.0, "there are real hills now")

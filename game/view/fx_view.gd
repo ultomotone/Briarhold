@@ -24,6 +24,8 @@ var _ring_life: PackedFloat32Array = []
 var _ring_max: PackedFloat32Array = []
 var _ring_radius: PackedFloat32Array = []
 var _number_pop: PackedFloat32Array = []
+var _stains: Array[MeshInstance3D] = []
+var _stain_life: PackedFloat32Array = []
 var _log: Array[String] = []
 var reduced_motion: bool = false
 var _met: Dictionary = {} # creature kinds already introduced in the log
@@ -130,6 +132,25 @@ func build(p: PaletteData) -> void:
 		_sparks.append(m)
 		_spark_life.append(0.0)
 		_spark_vel.append(Vector3.ZERO)
+	# stains: marks that stay on the ground a while and fade (scorch, crater, sap, spatter)
+	for i: int in 28:
+		var disc2 := CylinderMesh.new()
+		disc2.top_radius = 1.0
+		disc2.bottom_radius = 1.0
+		disc2.height = 0.01
+		disc2.radial_segments = 20
+		var sm := MeshInstance3D.new()
+		sm.mesh = disc2
+		var stm := StandardMaterial3D.new()
+		stm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		stm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		stm.albedo_color = Color(0.1, 0.1, 0.1, 0.5)
+		sm.material_override = stm
+		sm.visible = false
+		sm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(sm)
+		_stains.append(sm)
+		_stain_life.append(0.0)
 	# shockwave rings for slams and eruptions
 	for i: int in 6:
 		var tor := TorusMesh.new()
@@ -166,8 +187,11 @@ func handle(ev: Dictionary) -> void:
 					spark_burst(ev["pos"] + Vector3(0.0, 0.8, 0.0), Color(1.0, 0.35, 0.25), 10, 4.5)
 			elif amount >= 1.0:
 				var col: Color = pal.col("damage_number_backstrike") if cause == "Backstrike" else pal.col("damage_number")
-				_number(ev["pos"] + Vector3(0.0, 0.4, 0.0), "%d  %s" % [int(roundf(amount)), cause], col, 1.35 if (cause == "Backstrike" or amount >= 20.0) else 1.0)
-				if cause == "Sword" or cause == "Backstrike":
+				_number(ev["pos"] + Vector3(0.0, 0.4, 0.0), "%d  %s" % [int(roundf(amount)), cause], col, 1.5 if cause == "Finisher" else (1.35 if (cause == "Backstrike" or amount >= 20.0) else 1.0))
+				if cause == "Finisher":
+					spark_burst(ev["pos"], Color(1.0, 0.75, 0.3), 22, 7.5)
+					ring(ev["pos"] - Vector3(0.0, 0.4, 0.0), 2.4, Color(1.0, 0.85, 0.5), 0.35)
+				elif cause == "Sword" or cause == "Backstrike":
 					spark_burst(ev["pos"], Color(1.0, 0.85, 0.5) if cause == "Sword" else Color(1.0, 0.55, 0.3), 14 if cause == "Backstrike" else 9, 5.5)
 				elif target == "enemy":
 					spark_burst(ev["pos"], Color(1.0, 0.95, 0.75), 3, 2.6)
@@ -197,7 +221,9 @@ func handle(ev: Dictionary) -> void:
 		"camp_found":
 			_note("Found: %s. Hold T at its beacon to move the Hold here." % str(ev["name"]))
 		"arena_found":
-			_note("%s. %s: %s" % [str(ev["name"]), str(ev["boss"]), str(ev["line"])])
+			var pp2: String = str(ev.get("purpose", ""))
+			var tail: String = " It guards a Heartroot: fell it to lift it." if pp2 == "guardian" else (" It pays a bounty when it falls." if pp2 == "bounty" else "")
+			_note("%s. %s: %s%s" % [str(ev["name"]), str(ev["boss"]), str(ev["line"]), tail])
 		"camp_moved":
 			_note("The Hold is at %s now. The shrines came too." % str(ev["name"]))
 		"frozen":
@@ -213,6 +239,9 @@ func handle(ev: Dictionary) -> void:
 			_note("Field full (%d). Seed kept inside; a Heartroot widens the field." % int(ev["cap"]))
 		"enemy_felled":
 			_note("Felled: " + _enemy_name(str(ev["type"])))
+			var ft: Types.EnemyType = Content.tables.enemy(str(ev["type"]))
+			if ft != null:
+				stain(ev["pos"], maxf(0.8, ft.radius * 1.6), pal.col(ft.colour_key).darkened(0.35), 40.0)
 			spark_burst(ev["pos"] + Vector3(0.0, 0.6, 0.0), Color(1.0, 0.8, 0.4), 22, 6.5)
 			_puff(ev["pos"] + Vector3(0.0, 0.5, 0.0), Color(0.85, 0.8, 0.7, 0.7), 0.6, 1.8, Vector3(0.0, 0.6, 0.0), 0.6)
 		"telegraph":
@@ -223,13 +252,18 @@ func handle(ev: Dictionary) -> void:
 				var et: Types.EnemyType = Content.tables.enemy(kind_id)
 				if et != null and not et.line.is_empty():
 					_note("%s: %s" % [et.name, et.line])
+		"dodge":
+			dust(ev["pos"], 1.2)
+			dust(ev["pos"] + Vector3(0.3, 0.0, 0.2), 0.9)
 		"slam":
+			stain(ev["pos"], 3.2, Color(0.15, 0.1, 0.07), 30.0)
 			_puff(ev["pos"] + Vector3(0.0, 0.2, 0.0), pal.col("terrain_loam").lightened(0.3))
 			ring(ev["pos"], 4.5, pal.col("terrain_loam").lightened(0.5), 0.45)
 			for k: int in 6:
 				var a: float = float(k) / 6.0 * TAU
 				_puff(ev["pos"] + Vector3(sin(a) * 1.2, 0.2, cos(a) * 1.2), pal.col("terrain_loam").lightened(0.35), 0.5, 2.6, Vector3(sin(a), 0.5, cos(a)) * 1.6, 0.7)
 		"erupt":
+			stain(ev["pos"], 2.4, Color(0.18, 0.12, 0.08), 30.0)
 			_puff(ev["pos"] + Vector3(0.0, 0.3, 0.0), pal.col("terrain_loam").lightened(0.2))
 			ring(ev["pos"], 3.2, pal.col("terrain_loam").lightened(0.4), 0.4)
 			spark_burst(ev["pos"] + Vector3(0.0, 0.3, 0.0), pal.col("terrain_loam").lightened(0.5), 12, 5.0)
@@ -238,11 +272,21 @@ func handle(ev: Dictionary) -> void:
 		"breath":
 			var yaw: float = float(ev["yaw"])
 			var hz_col: Color = pal.col("hazard_poison") if str(ev["hazard"]) == "poison" else pal.col("vent_fire")
+			stain(ev["pos"] + Vector3(sin(yaw) * 2.4, 0.0, cos(yaw) * 2.4), 1.8, hz_col.darkened(0.7), 25.0)
 			_puff(ev["pos"] + Vector3(sin(yaw) * 1.4, 0.8, cos(yaw) * 1.4), hz_col)
 		"gust", "leap", "rush", "burrow":
 			pass
+		"level_up":
+			_note("Level %d. A point to spend (J, Gnome)." % int(ev["level"]))
+			spark_burst(ev["pos"] + Vector3(0.0, 1.2, 0.0), Color(1.0, 0.9, 0.4), 18, 5.0)
+			ring(ev["pos"], 3.0, Color(1.0, 0.9, 0.5), 0.5)
+		"shrugged":
+			_puff(ev["pos"] + Vector3(0.0, 0.5, 0.0), Color(1.0, 1.0, 1.0, 0.7), 0.2, 2.2, Vector3(0.0, 0.6, 0.0), 0.4)
 		"gate_opened":
 			_note("The bramble gate falls")
+		"bounty":
+			_note("Bounty: +%d value, %d seeds" % [int(ev["value"]), int(ev["seeds"])])
+			spark_burst(ev["pos"] + Vector3(0.0, 1.0, 0.0), Color(1.0, 0.85, 0.3), 26, 7.0)
 		"post_built":
 			_note("A post stands on the ring")
 			_puff(ev["pos"] + Vector3(0.0, 0.5, 0.0), Color(0.8, 0.7, 0.45, 0.6), 0.3, 2.0, Vector3(0.0, 0.6, 0.0), 0.5)
@@ -252,7 +296,7 @@ func handle(ev: Dictionary) -> void:
 		"hearth_fed":
 			spark_burst(ev["pos"] + Vector3(0.0, 2.7, 0.0), Color(1.0, 0.6, 0.2), 10, 3.0)
 		"dusk_warning":
-			_note("Dusk soon: about %d stalkers tonight. The Hold's ring is safe ground." % int(ev.get("count", 0)))
+			_note("Dusk soon: %s tonight. The Hold's ring is safe ground." % str(ev.get("mix", "stalkers")))
 		"night":
 			_note("Night. Something is out there.")
 		"morning":
@@ -266,9 +310,12 @@ func handle(ev: Dictionary) -> void:
 			_note(_cap(str(ev["type"])) + " shrine rooted at the Hold")
 		"offline":
 			_note("While away: %d nights, %d lost, %d matured" % [int(ev["nights"]), int(ev["lost"]), int(ev["matured"])])
+		"status":
+			if str(ev.get("status", "")) == "drowning":
+				splash(ev["pos"], 1.0)
 		"throw":
 			_puff(ev["pos"] + Vector3(0.0, 0.9, 0.0), Color(1.0, 1.0, 1.0, 0.5), 0.15, 2.0, Vector3(0.0, 0.5, 0.0), 0.3)
-		"pluck", "whistle", "rooted", "matured", "status", "shake", "bite", "dismiss", "charge", "enemy_woke", "lost_follow", "knight_up", "dawn":
+		"pluck", "whistle", "rooted", "matured", "shake", "bite", "dismiss", "charge", "enemy_woke", "lost_follow", "knight_up", "dawn":
 			pass
 
 
@@ -388,6 +435,37 @@ func ring(p: Vector3, radius: float, col: Color, life: float) -> void:
 		return
 
 
+## A mark on the ground that fades over `life` seconds. The oldest goes when the pool is full.
+func stain(p: Vector3, radius: float, col: Color, life: float = 22.0) -> void:
+	if reduced_motion:
+		life *= 0.5
+	var slot: int = 0
+	var low: float = 1e9
+	for i: int in _stains.size():
+		if _stain_life[i] <= 0.0:
+			slot = i
+			low = -1.0
+			break
+		if _stain_life[i] < low:
+			low = _stain_life[i]
+			slot = i
+	var m: MeshInstance3D = _stains[slot]
+	m.global_position = p + Vector3(0.0, 0.06 + 0.002 * float(slot), 0.0)
+	m.scale = Vector3(radius, 1.0, radius * (0.75 + 0.05 * float(slot % 5)))
+	m.rotation.y = float(slot) * 1.7
+	(m.material_override as StandardMaterial3D).albedo_color = Color(col.r, col.g, col.b, 0.55)
+	m.visible = true
+	_stain_life[slot] = life
+	m.set_meta("life0", life)
+
+
+## Water thrown up where something lands in a pool.
+func splash(p: Vector3, strength: float = 1.0) -> void:
+	_puff(p + Vector3(0.0, 0.2, 0.0), Color(0.75, 0.88, 1.0, 0.6), 0.2, 3.0, Vector3(0.0, 1.6, 0.0), 0.5)
+	spark_burst(p + Vector3(0.0, 0.2, 0.0), Color(0.7, 0.88, 1.0), int(10.0 * strength), 4.5)
+	ring(p, 1.6 * strength, Color(0.75, 0.9, 1.0), 0.45)
+
+
 func whistle(pos: Vector3, radius: float, on: bool) -> void:
 	_whistle.visible = on
 	if on:
@@ -467,3 +545,15 @@ func tick(delta: float) -> void:
 		mat.albedo_color.a = 0.65 * (1.0 - f)
 		if _ring_life[i] <= 0.0:
 			m.visible = false
+	for i: int in _stains.size():
+		if _stain_life[i] <= 0.0:
+			continue
+		_stain_life[i] -= delta
+		var sm2: MeshInstance3D = _stains[i]
+		var life0: float = float(sm2.get_meta("life0", 22.0))
+		var f2: float = clampf(_stain_life[i] / maxf(1.0, life0), 0.0, 1.0)
+		var base_a: float = 0.55 * clampf(f2 * 4.0, 0.0, 1.0)
+		var smat: StandardMaterial3D = sm2.material_override
+		smat.albedo_color.a = base_a
+		if _stain_life[i] <= 0.0:
+			sm2.visible = false

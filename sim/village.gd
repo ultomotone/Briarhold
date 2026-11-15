@@ -25,6 +25,12 @@ func built_count() -> int:
 	return n
 
 
+## The camp's level (1 to 4): a post-ring and a fed hearth. Each level past the first widens the
+## safe ring by a metre. Never lost on its own; a chewed post only has to be raised again.
+func level() -> int:
+	return 1 + built_count() / 3 + (1 if fed() > 0.5 else 0)
+
+
 ## 0..1: how well the hearth is fed.
 func fed() -> float:
 	return clampf(fuel / (FUEL_MAX * 0.5), 0.0, 1.0)

@@ -71,11 +71,15 @@ static func step(w: SimWorld, dt: float) -> void:
 				_burrow_step(w, e, t, dt)
 
 
+static func _lvl(e: Entities.Enemy) -> float:
+	return 1.0 + 0.15 * float(e.level - 1)
+
+
 static func _sleep(w: SimWorld, e: Entities.Enemy, t: Types.EnemyType) -> void:
-	if SimWorld.flat_dist(w.knight.pos, e.pos) <= t.wake_radius and w.knight.down_t < 0.0:
+	if SimWorld.flat_dist(w.knight.pos, e.pos) <= t.wake_radius * (0.7 if w.weather() == "fog" else 1.0) and w.knight.down_t < 0.0:
 		_wake(w, e)
 		return
-	for sid: int in w.hash.query(e.pos, t.wake_radius):
+	for sid: int in w.hash.query(e.pos, t.wake_radius * (0.7 if w.weather() == "fog" else 1.0)):
 		var s: Entities.Sprig = w.sprig_by_id(sid)
 		if s != null and s.state != Entities.Sprig.State.DEAD:
 			_wake(w, e)
@@ -227,7 +231,7 @@ static func _stomp(w: SimWorld, e: Entities.Enemy, t: Types.EnemyType) -> void:
 		n += 1
 	var k: Entities.Knight = w.knight
 	if k.down_t < 0.0 and SimWorld.flat_dist(k.pos, e.pos) <= reach + 0.3:
-		Damage.to_knight(w, t.damage_to_knight, t.name + " stomp")
+		Damage.to_knight(w, t.damage_to_knight * _lvl(e), t.name + " stomp")
 	w.events.push("slam", {"pos": e.pos, "radius": reach, "type": e.type_id, "crushed": n})
 
 
@@ -275,6 +279,17 @@ static func _prey(w: SimWorld, e: Entities.Enemy, t: Types.EnemyType, dt: float)
 
 ## An ambling walk between spots near home, each spot from the enemy's own stream.
 static func _roam(w: SimWorld, e: Entities.Enemy, t: Types.EnemyType, dt: float, pace: float) -> void:
+	# every so often a roamer moves house: its range drifts across the field, never into the Hold
+	if e.home_t < 0.0:
+		e.home_t = 30.0 + float(e.id % 7) * 12.0
+	e.home_t -= dt
+	if e.home_t <= 0.0:
+		var mr := Rng.stream("%s:migrate:%d:%d" % [w.seed_str(), e.id, w.tick])
+		var ma: float = mr.randf() * TAU
+		var cand: Vector3 = w.field.clamp_bound(e.home + Vector3(sin(ma), 0.0, cos(ma)) * (14.0 + mr.randf() * 22.0))
+		if SimWorld.flat_dist(cand, w.hold.pos) > w.hold.safe_radius + 14.0 and not w.blocked_wide(cand, 1.5):
+			e.home = cand
+		e.home_t = 70.0 + mr.randf() * 90.0
 	e.wander_t -= dt
 	if e.wander == Vector3.INF or e.wander_t <= 0.0 or SimWorld.flat_dist(e.pos, e.wander) < 0.6:
 		var r := Rng.stream("%s:roam:%d:%d" % [w.seed_str(), e.id, w.tick])
@@ -315,7 +330,7 @@ static func _bite(w: SimWorld, e: Entities.Enemy, t: Types.EnemyType) -> void:
 		var dk: Vector3 = k.pos - e.pos
 		dk.y = 0.0
 		if dk.length() < 0.05 or fwd.dot(dk.normalized()) > 0.1:
-			Damage.to_knight(w, t.damage_to_knight, t.name + " bite")
+			Damage.to_knight(w, t.damage_to_knight * _lvl(e), t.name + " bite")
 	w.events.push("bite", {"pos": mouth, "type": e.type_id, "eaten": eaten})
 
 
@@ -371,7 +386,7 @@ static func _breath(w: SimWorld, e: Entities.Enemy, t: Types.EnemyType) -> void:
 			hit += 1
 	var k: Entities.Knight = w.knight
 	if k.down_t < 0.0 and _in_cone(e, t, k.pos, reach) and t.damage_to_knight > 0.0:
-		Damage.to_knight(w, t.damage_to_knight, t.name + " breath")
+		Damage.to_knight(w, t.damage_to_knight * _lvl(e), t.name + " breath")
 	w.events.push("breath", {"pos": e.pos, "yaw": e.yaw, "range": reach, "hazard": t.breath_hazard, "type": e.type_id, "hit": hit})
 
 
@@ -448,7 +463,7 @@ static func _slam(w: SimWorld, e: Entities.Enemy, t: Types.EnemyType) -> void:
 			n += 1
 	var k: Entities.Knight = w.knight
 	if k.down_t < 0.0 and SimWorld.flat_dist(k.pos, e.pos) <= t.leap_radius + 0.3:
-		Damage.to_knight(w, t.damage_to_knight, t.name + " landing")
+		Damage.to_knight(w, t.damage_to_knight * _lvl(e), t.name + " landing")
 	w.events.push("slam", {"pos": e.pos, "radius": t.leap_radius, "type": e.type_id, "crushed": n})
 
 
@@ -484,7 +499,7 @@ static func _rush_step(w: SimWorld, e: Entities.Enemy, t: Types.EnemyType, dt: f
 		w.kill_sprig(s, "trampled by " + t.name)
 	var k: Entities.Knight = w.knight
 	if k.down_t < 0.0 and SimWorld.flat_dist(k.pos, e.pos) <= t.radius + 0.4:
-		Damage.to_knight(w, t.damage_to_knight, t.name + " charge")
+		Damage.to_knight(w, t.damage_to_knight * _lvl(e), t.name + " charge")
 		var side := Vector3(e.rush_dir.z, 0.0, -e.rush_dir.x)
 		if side.dot(k.pos - e.pos) < 0.0:
 			side = -side
@@ -559,7 +574,7 @@ static func _erupt(w: SimWorld, e: Entities.Enemy, t: Types.EnemyType) -> void:
 		s.stun = 0.8
 	var k: Entities.Knight = w.knight
 	if k.down_t < 0.0 and SimWorld.flat_dist(k.pos, e.pos) <= t.radius + 0.6:
-		Damage.to_knight(w, t.damage_to_knight, t.name + " ambush")
+		Damage.to_knight(w, t.damage_to_knight * _lvl(e), t.name + " ambush")
 	e.surface_t = t.surface_seconds
 	_recover(e, t, t.attack_cooldown)
 	w.events.push("erupt", {"pos": e.pos, "type": e.type_id, "eaten": eaten})
@@ -613,19 +628,50 @@ static func _retreat(w: SimWorld, e: Entities.Enemy, t: Types.EnemyType, dt: flo
 ## Night falls: stalkers come in from the rim. Count rises with the Hold's presence, never a slider.
 static func on_night(w: SimWorld) -> void:
 	w.lost_tonight = 0
-	var count: int = raid_size(w)
+	var mix: Dictionary = raid_mix(w)
 	var r := Rng.stream("%s:raid:day%d" % [w.seed_str(), w.clock.day])
 	var base_ang: float = r.randf() * TAU
-	for i: int in count:
-		var ang: float = base_ang + float(i) * 0.35 + (r.randf() - 0.5) * 0.4
-		var p: Vector3 = w.field.clamp_bound(w.hold.pos + Vector3(sin(ang), 0.0, cos(ang)) * minf(w.field.bound - 3.0, 75.0))
-		var e: Entities.Enemy = w.spawn_enemy("night_stalker", p)
-		e.state = Entities.Enemy.State.IDLE
-	w.events.push("raid", {"count": count, "day": w.clock.day})
+	var i: int = 0
+	var ids: Array = mix.keys()
+	ids.sort()
+	for id: Variant in ids:
+		for k: int in int(mix[id]):
+			var ang: float = base_ang + float(i) * 0.35 + (r.randf() - 0.5) * 0.4
+			var p: Vector3 = w.field.clamp_bound(w.hold.pos + Vector3(sin(ang), 0.0, cos(ang)) * minf(w.field.bound - 3.0, 75.0))
+			var e: Entities.Enemy = w.spawn_enemy(str(id), p)
+			e.state = Entities.Enemy.State.IDLE
+			i += 1
+	w.events.push("raid", {"count": i, "day": w.clock.day, "mix": mix_text(w)})
 
 
 static func raid_size(w: SimWorld) -> int:
 	return clampi(1 + w.clock.day / 2 + w.hold.total() / 400, 2, 9)
+
+
+## Tonight's raid: stalkers always, moths from the fourth night, husks from the seventh. Counts
+## grow with the day, never by a roll.
+static func raid_mix(w: SimWorld) -> Dictionary:
+	var day: int = w.clock.day
+	var mix: Dictionary = {"night_stalker": raid_size(w)}
+	for id: String in ["gloom_moth", "husk"]:
+		var t: Types.EnemyType = w.content.enemy(id)
+		if t == null or day < t.min_day:
+			continue
+		var n: int = 1 + (day - t.min_day) / 3
+		mix[id] = clampi(n, 1, 4 if id == "gloom_moth" else 3)
+	return mix
+
+
+static func mix_text(w: SimWorld) -> String:
+	var mix: Dictionary = raid_mix(w)
+	var ids: Array = mix.keys()
+	ids.sort()
+	var bits: PackedStringArray = []
+	for id: Variant in ids:
+		var t: Types.EnemyType = w.content.enemy(str(id))
+		var n: int = int(mix[id])
+		bits.append("%d %s%s" % [n, t.name.to_lower(), "" if n == 1 else "s"])
+	return ", ".join(bits)
 
 
 static func on_dawn(w: SimWorld) -> void:

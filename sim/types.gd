@@ -123,6 +123,9 @@ class EnemyType:
 	var sleeps_by_day: bool
 	var night: bool
 	var roams: bool
+	var post_chew: float = 1.0 # how fast it chews a built post, relative to a stalker
+	var min_day: int = 1 # a night creature: the first night it joins a raid
+	var climate: String = "" # arctic | desert | jungle: where it lives, if it is native to one
 	var prey: bool
 	var weight: int
 	var max_carriers: int
@@ -182,6 +185,9 @@ class EnemyType:
 		t.sleeps_by_day = Types._b(d, "sleeps_by_day", true)
 		t.night = Types._b(d, "night")
 		t.roams = Types._b(d, "roams")
+		t.post_chew = Types._f(d, "post_chew", 1.0)
+		t.min_day = Types._i(d, "min_day", 1)
+		t.climate = Types._s(d, "climate")
 		t.prey = Types._b(d, "prey")
 		t.weight = Types._i(d, "weight", 5)
 		t.max_carriers = Types._i(d, "max_carriers", 10)

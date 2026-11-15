@@ -56,7 +56,7 @@ static func step(w: SimWorld, cmd: Commands, dt: float) -> void:
 ## The sprig's own speed with maturity and any status applied.
 static func move_speed(w: SimWorld, s: Entities.Sprig) -> float:
 	var t: Types.SprigType = w.sprig_type(s)
-	var v: float = t.speed * w.maturity_mult(s) * w.ground_mult(s.pos, s.type_id)
+	var v: float = t.speed * w.maturity_mult(s) * w.ground_mult(s.pos, s.type_id) * Traits.walk_mult(s)
 	if not s.status.is_empty():
 		var hz: Types.HazardType = w.content.hazard(s.hazard_id)
 		if hz != null:
@@ -644,7 +644,7 @@ static func _idle(w: SimWorld, s: Entities.Sprig, dt: float) -> void:
 			best_d = d
 			best_e = e
 	for o: Entities.WorldObject in w.objects:
-		if o.taken or o.carriers.size() >= o.max_carriers:
+		if o.taken or o.carriers.size() >= o.max_carriers or w.object_locked(o):
 			continue
 		var d: float = SimWorld.flat_dist(s.pos, o.pos) - o.radius
 		if d < best_d:
@@ -667,6 +667,20 @@ static func _idle(w: SimWorld, s: Entities.Sprig, dt: float) -> void:
 		s.anchor = s.id % 12
 	elif best_o != null:
 		CarrySystem.join(w, s, best_o)
+	elif w.hold.in_safe(s.pos):
+		# builders: a sprig idle inside the ring takes up the nearest stalk bundle, however far
+		var bundle: Entities.WorldObject = null
+		var bd: float = 16.0
+		for o2: Entities.WorldObject in w.objects:
+			if o2.kind != "stalk" or o2.taken or o2.carriers.size() >= o2.max_carriers:
+				continue
+			var d2: float = SimWorld.flat_dist(s.pos, o2.pos)
+			if d2 < bd:
+				bd = d2
+				bundle = o2
+		if bundle != null:
+			s.charge_target = Vector3.INF
+			CarrySystem.join(w, s, bundle)
 	elif best_g != null:
 		w.set_state(s, Entities.Sprig.State.ATTACK)
 		s.gate_id = best_g.id
@@ -710,7 +724,7 @@ static func _attack(w: SimWorld, s: Entities.Sprig, dt: float) -> void:
 		s.slap_t += dt
 		if s.slap_t >= SLAP_INTERVAL:
 			s.slap_t -= SLAP_INTERVAL
-			Damage.to_enemy(w, e, Damage.facing_mult(e, et, s.pos) * t.damage, t.name + " sprig", e.pos + Vector3(0.0, et.height, 0.0))
+			Damage.to_enemy(w, e, Damage.facing_mult(e, et, s.pos) * t.damage * Traits.damage_mult(s), t.name + " sprig", e.pos + Vector3(0.0, et.height, 0.0))
 			if s.type_id == "frost":
 				EnemySystem.add_freeze(w, e, w.content.wn("frost", "buildup_per_slap", 0.08))
 		return

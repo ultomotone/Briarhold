@@ -232,6 +232,14 @@ func _height_raw(x: float, z: float) -> float:
 	if cl.z > 0.001:
 		h += cl.z * (noise2(x * 0.06 - 11.0, z * 0.06 + 29.0) - 0.4) * amplitude * 0.5
 	h = clampf(h, -amplitude * 1.65, amplitude * 1.65)
+	# highlands: broad swells a hundred metres across that lift whole stretches of country well
+	# above the rest (up to about 20 m), and sink a few valleys. Slopes stay gentle (about 15
+	# degrees at the steepest) so every sprig and every load can still walk them.
+	var swell: float = (noise2(x * 0.0065 + 7.0, z * 0.0065 - 13.0) - 0.45) * 2.0
+	if swell > 0.0:
+		h += pow(swell, 1.35) * 19.0 * (1.0 - cl.y * 0.4)
+	else:
+		h += swell * 5.5
 	# the clearing: flat within hold_radius, blending out over the same distance again
 	var r: float = sqrt(x * x + z * z)
 	var t: float = clampf((r - hold_radius) / hold_radius, 0.0, 1.0)

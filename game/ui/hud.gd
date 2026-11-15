@@ -17,6 +17,8 @@ var _lost: Label
 var _chips: HBoxContainer
 var _chip_nodes: Dictionary = {} # type_id -> {panel, count}
 var _log: Label
+var _dial: SkyDial
+var _hp_show: float = 0.0
 var _log_plate: Panel
 var _banner: Label
 var _banner_t: float = 0.0
@@ -33,53 +35,19 @@ func build(p: PaletteData, t: ContentTables) -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
-	# top-left
-	var tl := UiKit.panel(pal)
-	tl.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	tl.position = Vector2(18.0, 18.0)
-	tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(tl)
-	var tlv := VBoxContainer.new()
-	tlv.add_theme_constant_override("separation", 4)
-	tl.add_child(tlv)
-	var name := UiKit.label(pal, "Briarhold", 22, 1.0, true)
-	name.add_theme_color_override("font_color", pal.col("hud_accent"))
-	tlv.add_child(name)
-	_day = UiKit.label(pal, "Day 1", 14, 0.9, true)
-	tlv.add_child(_day)
-	_clock = UiKit.label(pal, "", 12, 0.75)
-	tlv.add_child(_clock)
-	_daybar = UiKit.bar(pal, pal.col("hud_accent"), 5.0)
-	tlv.add_child(_daybar)
-	tlv.add_child(UiKit.spacer(4.0))
-	var hprow := HBoxContainer.new()
-	hprow.add_child(UiKit.label(pal, "HP", 12, 0.8))
-	_hp = UiKit.bar(pal, Color(0.55, 0.8, 0.5), 9.0)
-	hprow.add_child(_hp)
-	tlv.add_child(hprow)
-	# top-right
-	var tr := UiKit.panel(pal)
-	tr.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	tr.anchor_left = 1.0
-	tr.anchor_right = 1.0
-	tr.offset_left = -290.0
-	tr.offset_right = -18.0
-	tr.offset_top = 18.0
-	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(tr)
-	var trv := VBoxContainer.new()
-	trv.add_theme_constant_override("separation", 3)
-	tr.add_child(trv)
-	trv.add_child(UiKit.label(pal, "Hold total", 12, 0.7, true))
-	_total = UiKit.label(pal, "0", 30)
-	_total.add_theme_color_override("font_color", pal.col("hud_accent"))
-	trv.add_child(_total)
-	_field = UiKit.label(pal, "", 13, 0.9)
-	trv.add_child(_field)
-	_relics = UiKit.label(pal, "", 13, 0.9)
-	trv.add_child(_relics)
-	_lost = UiKit.label(pal, "", 12, 0.7)
-	trv.add_child(_lost)
+	# top-left: the sky as a picture (sun by day, moon by night), and his health only when it matters
+	_dial = SkyDial.new()
+	_dial.setup(pal)
+	_dial.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_dial.position = Vector2(14.0, 10.0)
+	_dial.size = Vector2(190.0, 92.0)
+	root.add_child(_dial)
+	_hp = UiKit.bar(pal, Color(0.55, 0.8, 0.5), 10.0)
+	_hp.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_hp.position = Vector2(24.0, 108.0)
+	_hp.size = Vector2(170.0, 10.0)
+	_hp.modulate.a = 0.0
+	root.add_child(_hp)
 	# the map, under the Hold panel
 	_map = Minimap.new()
 	_map.setup(pal, tables)
@@ -88,8 +56,8 @@ func build(p: PaletteData, t: ContentTables) -> void:
 	_map.anchor_right = 1.0
 	_map.offset_left = -Minimap.SIZE - 18.0
 	_map.offset_right = -18.0
-	_map.offset_top = 214.0
-	_map.offset_bottom = 214.0 + Minimap.SIZE
+	_map.offset_top = 18.0
+	_map.offset_bottom = 18.0 + Minimap.SIZE
 	root.add_child(_map)
 	# bottom-centre chips
 	_chips = HBoxContainer.new()
@@ -134,18 +102,17 @@ func build(p: PaletteData, t: ContentTables) -> void:
 	_log.add_theme_constant_override("shadow_offset_y", 1)
 	root.add_child(_log)
 	# bottom-right controls
-	_hint = UiKit.label(pal, "WASD move · right-click walk · left-click sword\nSpace throw · R whistle · X dismiss · C charge · Shift swarm\nQ / E type · F pluck · at a shrine: F takes out, G sends in\nZ / V or hold middle mouse: turn camera · wheel zoom · Esc pause\nT at a camp's beacon: move the Hold there", 12, 0.6)
+	_hint = UiKit.label(pal, "J  Journal", 12, 0.5)
 	_hint.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_hint.anchor_left = 1.0
 	_hint.anchor_top = 1.0
 	_hint.anchor_right = 1.0
 	_hint.anchor_bottom = 1.0
-	_hint.offset_left = -470.0
-	_hint.offset_top = -120.0
+	_hint.offset_left = -120.0
+	_hint.offset_top = -34.0
 	_hint.offset_right = -20.0
-	_hint.offset_bottom = -20.0
+	_hint.offset_bottom = -14.0
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_hint.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	_hint.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.8))
 	_hint.add_theme_constant_override("shadow_offset_x", 1)
 	_hint.add_theme_constant_override("shadow_offset_y", 1)
@@ -245,7 +212,7 @@ func _sync_extras(w: SimWorld) -> void:
 	_boss_name.visible = boss != null
 	_boss_bar.visible = boss != null
 	if boss != null:
-		_boss_name.text = w.enemy_type(boss).name.to_upper()
+		_boss_name.text = ("%s  ·  LEVEL %d" % [w.enemy_type(boss).name, boss.level]).to_upper()
 		_boss_bar.value = boss.hp / maxf(1.0, boss.max_hp)
 	var cp: Dictionary = CampSystem.camp_near(w, w.knight.pos)
 	if not cp.is_empty() and str(cp["id"]) != w.camp_id:
@@ -287,8 +254,10 @@ func reset() -> void:
 
 func handle(ev: Dictionary) -> void:
 	match str(ev["kind"]):
+		"level_up":
+			_show_banner("Level %d" % int(ev["level"]), 3.0)
 		"dusk_warning":
-			_show_banner("Dusk soon: about %d stalkers tonight" % int(ev.get("count", 0)), 5.0)
+			_show_banner("Dusk soon: %s tonight" % str(ev.get("mix", "stalkers")), 5.0)
 		"night":
 			_show_banner("Night", 4.0)
 		"dawn":
@@ -300,7 +269,9 @@ func handle(ev: Dictionary) -> void:
 		"camp_found":
 			_show_banner("Found: " + str(ev["name"]), 3.0)
 		"arena_found":
-			_show_banner(str(ev["name"]) + ": " + str(ev["boss"]), 4.0)
+			var pp: String = str(ev.get("purpose", ""))
+			var suffix: String = "  (guards a Heartroot)" if pp == "guardian" else ("  (pays a bounty)" if pp == "bounty" else "")
+			_show_banner(str(ev["name"]) + ": " + str(ev["boss"]) + suffix, 4.5)
 		"camp_moved":
 			_show_banner("The Hold moves to " + str(ev["name"]), 3.5)
 
@@ -312,16 +283,17 @@ func _show_banner(text: String, seconds: float) -> void:
 
 
 func update(w: SimWorld, notes: Array[String], cursor: Vector3) -> void:
-	_day.text = "DAY %d" % w.clock.day
-	_clock.text = UiKit.clock_text(w.clock)
-	_daybar.value = w.clock.time / w.clock.cycle()
-	var fill: StyleBoxFlat = _daybar.get_theme_stylebox("fill")
-	fill.bg_color = pal.col("hud_accent") if not w.clock.is_night() else pal.col("sprig_frost")
+	_dial.set_clock(w.clock)
+	# health shows when he is hurt, was hit lately, or a beast that means it is close
+	var danger: bool = w.knight.hp < w.knight.max_hp * 0.995 or w.knight.since_hit < 8.0
+	if not danger:
+		for e: Entities.Enemy in w.enemies:
+			if e.state != Entities.Enemy.State.SLEEP and e.state != Entities.Enemy.State.DEAD and not w.enemy_type(e).prey and SimWorld.flat_dist(e.pos, w.knight.pos) < 12.0:
+				danger = true
+				break
+	_hp_show = move_toward(_hp_show, 1.0 if danger else 0.0, get_process_delta_time() * (4.0 if danger else 0.6))
+	_hp.modulate.a = _hp_show
 	_hp.value = w.knight.hp / maxf(1.0, w.knight.max_hp)
-	_total.text = str(w.hold.total())
-	_field.text = "In the field %d of %d   Inside shrines %d" % [w.field_count(), w.hold.cap, w.hold.stored_total()]
-	_relics.text = "Relics %d   Value %d" % [w.hold.relics_banked, w.hold.value]
-	_lost.text = "Lost tonight %d   Lost ever %d" % [w.lost_tonight, w.lost_total]
 	_sync_chips(w)
 	_sync_extras(w)
 	_map.show_world(w)
@@ -355,7 +327,8 @@ func _sync_chips(w: SimWorld) -> void:
 		var d: Dictionary = _chip_nodes[id]
 		var count: Label = d["count"]
 		var inside: int = int(w.hold.stored.get(id, 0))
-		count.text = "%d with you · %d in field · %d inside" % [following, n, inside]
+		count.text = "%d with you" % following
+		count.tooltip_text = "%d in the field · %d inside the shrine" % [n, inside]
 		var pn: PanelContainer = d["panel"]
 		var sb: StyleBoxFlat = pn.get_theme_stylebox("panel")
 		var selected: bool = id == w.knight.selected_type
@@ -386,7 +359,7 @@ func _make_chip(id: String) -> Dictionary:
 	v.add_theme_constant_override("separation", 0)
 	h.add_child(v)
 	v.add_child(UiKit.label(pal, t.name, 13, 1.0, true))
-	var count := UiKit.label(pal, "0 with you · 0 in field · 0 inside", 12, 0.75)
+	var count := UiKit.label(pal, "0 with you", 12, 0.75)
 	v.add_child(count)
 	_chips.add_child(pn)
 	return {"panel": pn, "count": count}

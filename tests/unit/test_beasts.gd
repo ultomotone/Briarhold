@@ -32,6 +32,7 @@ func _run(w: SimWorld, seconds: float) -> void:
 func _pinned(w: SimWorld, type_id: String, p: Vector3) -> Entities.Sprig:
 	var s: Entities.Sprig = w.spawn_sprig(type_id, p, Entities.Sprig.State.IDLE)
 	s.stun = 999.0
+	s.trait_id = "" # a plain sprig: no personality edge, so the counts are the beast's doing
 	return s
 
 

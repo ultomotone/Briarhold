@@ -17,6 +17,7 @@ var camp_held: bool = false # T: at a campsite, move the Hold here
 var charge_pressed: bool = false
 var dismiss_pressed: bool = false
 var select_delta: int = 0
+var dodge_pressed: bool = false
 
 
 func clear_pulses() -> void:
@@ -25,6 +26,7 @@ func clear_pulses() -> void:
 	charge_pressed = false
 	dismiss_pressed = false
 	select_delta = 0
+	dodge_pressed = false
 	walk_target = Vector3.INF
 
 

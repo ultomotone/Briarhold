@@ -9,6 +9,9 @@ extends MeshInstance3D
 
 var arrays: Array = []
 
+const ZONE: float = 80.0 # metres: one zone of ground
+const DRAW_DISTANCE: float = 330.0
+
 
 func build(field: Heightfield, pal: PaletteData) -> void:
 	var size: float = field.size
@@ -92,8 +95,44 @@ func build(field: Heightfield, pal: PaletteData) -> void:
 	mat.set_shader_parameter("clover", pal.col("terrain_clover"))
 	mat.set_shader_parameter("path", pal.col("terrain_path"))
 	m.surface_set_material(0, mat)
-	mesh = m
-	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	# the ground as zones: each ZONE metres square is its own mesh, so the renderer draws only
+	# the zones in view and lets the far ones fade into the haze instead of drawing the whole map
+	var q: int = maxi(8, int(round(ZONE / step)))
+	var chunks: int = int(ceilf(float(seg) / float(q)))
+	for ci: int in chunks:
+		for cj: int in chunks:
+			var i0: int = ci * q
+			var j0: int = cj * q
+			var i1: int = mini(i0 + q, seg)
+			var j1: int = mini(j0 + q, seg)
+			var cv := PackedVector3Array()
+			var cn := PackedVector3Array()
+			var cu := PackedVector2Array()
+			var cu2 := PackedVector2Array()
+			for i: int in range(i0, i1):
+				for j: int in range(j0, j1):
+					var base: int = (i * seg + j) * 6
+					for t: int in 6:
+						cv.append(verts[base + t])
+						cn.append(norms[base + t])
+						cu.append(uv[base + t])
+						cu2.append(uv2[base + t])
+			var ca: Array = []
+			ca.resize(Mesh.ARRAY_MAX)
+			ca[Mesh.ARRAY_VERTEX] = cv
+			ca[Mesh.ARRAY_NORMAL] = cn
+			ca[Mesh.ARRAY_TEX_UV] = cu
+			ca[Mesh.ARRAY_TEX_UV2] = cu2
+			var cm := ArrayMesh.new()
+			cm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ca)
+			cm.surface_set_material(0, mat)
+			var mi := MeshInstance3D.new()
+			mi.mesh = cm
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			mi.visibility_range_end = DRAW_DISTANCE
+			mi.visibility_range_end_margin = 40.0
+			mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+			add_child(mi)
 
 
 ## Winding: the triangles above are listed so Godot's clockwise front face points up.

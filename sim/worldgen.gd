@@ -257,8 +257,19 @@ static func _build_arena(w: SimWorld, ar: Dictionary) -> void:
 	var e: Entities.Enemy = w.spawn_enemy(str(ar["boss"]), c, "boss:" + id)
 	e.yaw = r.randf() * TAU
 	var ra: float = r.randf() * TAU
-	w.spawn_object(str(ar["relic"]), c + Vector3(sin(ra), 0.0, cos(ra)) * (rad - 4.0), id + ":relic")
-	w.spawn_object("heartroot", c - Vector3(sin(ra), 0.0, cos(ra)) * (rad - 4.0), id + ":heartroot")
+	var relic: Entities.WorldObject = w.spawn_object(str(ar["relic"]), c + Vector3(sin(ra), 0.0, cos(ra)) * (rad - 4.0), id + ":relic")
+	var heart: Entities.WorldObject = w.spawn_object("heartroot", c - Vector3(sin(ra), 0.0, cos(ra)) * (rad - 4.0), id + ":heartroot")
+	# what the boss is for: a guardian keeps the Heartroot locked until it falls; a bounty boss
+	# pays a purse. The farther from the Hold, the higher its level.
+	var purpose: String = "bounty" if str(ar["boss"]) == "hollow_queen" else "guardian"
+	ar["purpose"] = purpose
+	e.purpose = purpose
+	e.level = 2 + int(SimWorld.flat_dist(c, w.hold.pos) / 120.0)
+	e.max_hp *= 1.0 + 0.3 * float(e.level - 1)
+	e.hp = e.max_hp
+	if purpose == "guardian":
+		heart.guard_enemy = e.id
+		relic.guard_enemy = e.id
 
 
 ## Marsh water: small pools where the marsh is thickest, lilies on them.
@@ -447,6 +458,22 @@ static func _beasts(w: SimWorld) -> void:
 			placed.append(p)
 			var e: Entities.Enemy = w.spawn_enemy(kind, p, "beast:%s:%d" % [kind, i])
 			e.yaw = r.randf() * TAU
+	# natives: creatures of the snow, sand and jungle, where those climates run deep
+	var natives: Array = [["rime_hog", 0], ["glacier_shellback", 0], ["dune_mole", 1], ["dust_toad", 1], ["spore_puff", 2], ["canopy_hog", 2]]
+	for row2: Array in natives:
+		var kind2: String = row2[0]
+		var ci: int = int(row2[1])
+		var want: int = w.content.wi_in("beasts", kind2, 3)
+		var got: int = 0
+		var tries: int = 0
+		while got < want and tries < 300:
+			tries += 1
+			var q: Vector3 = _open_spot(w, r, 40.0, w.field.bound * 1.4)
+			if w.field.climate(q.x, q.z)[ci] < 0.6:
+				continue
+			var e2: Entities.Enemy = w.spawn_enemy(kind2, q, "native:%s:%d" % [kind2, got])
+			e2.yaw = r.randf() * TAU
+			got += 1
 
 
 static func _in_reserved(w: SimWorld, p: Vector3) -> bool:
