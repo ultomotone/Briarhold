@@ -361,5 +361,7 @@ func _make_chip(id: String) -> Dictionary:
 	v.add_child(UiKit.label(pal, t.name, 13, 1.0, true))
 	var count := UiKit.label(pal, "0 with you", 12, 0.75)
 	v.add_child(count)
+	v.add_child(UiKit.label(pal, t.role(), 11, 0.55))
+	pn.tooltip_text = t.line
 	_chips.add_child(pn)
 	return {"panel": pn, "count": count}

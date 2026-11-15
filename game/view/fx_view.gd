@@ -280,6 +280,10 @@ func handle(ev: Dictionary) -> void:
 			_note("Level %d. A point to spend (J, Gnome)." % int(ev["level"]))
 			spark_burst(ev["pos"] + Vector3(0.0, 1.2, 0.0), Color(1.0, 0.9, 0.4), 18, 5.0)
 			ring(ev["pos"], 3.0, Color(1.0, 0.9, 0.5), 0.5)
+		"boss_returned":
+			_note("%s has returned, level %d." % [str(ev["name"]), int(ev["level"])])
+		"sprig_level":
+			_puff(ev["pos"] + Vector3(0.0, 1.4, 0.0), Color(1.0, 0.95, 0.5, 0.8), 0.2, 2.4, Vector3(0.0, 1.0, 0.0), 0.5)
 		"shrugged":
 			_puff(ev["pos"] + Vector3(0.0, 0.5, 0.0), Color(1.0, 1.0, 1.0, 0.7), 0.2, 2.2, Vector3(0.0, 0.6, 0.0), 0.4)
 		"gate_opened":

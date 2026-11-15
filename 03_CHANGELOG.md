@@ -1,5 +1,23 @@
 # CHANGELOG — decisions with reasoning, newest first
 
+## 2026-11-14 — S000l: the owner pass, what was left
+
+- **Role lines.** Each sprig type's chip now says what it is for in plain words ("hits hard · fire-proof",
+  "smashes · crush-proof · stab-proof"), with its description as a tooltip. No icon art: a line of words.
+- **Sprig levels.** Sprigs earn experience by doing (a slap is 1, a hand on a load that gets home is 3), a level per
+  25, up to 5; each level above the first adds 4% to damage and carry speed. Saved per sprig (`xp`). The Squad tab shows
+  each type's highest level.
+- **Bosses return.** A felled boss comes back five days later, a level higher than the last time, as a bounty boss
+  (the prize it guarded was taken). Journal, new Bounties tab: every boss found, its level, what it guards or pays,
+  and when it returns.
+- **Personal bests.** Nights in a row with nothing lost (now and best) and the highest gnome level, in the Record tab.
+- **Save v6** (`bosses`, `records`), idempotent migration, golden `save-v6.json`.
+- **Far zones run cheap.** A sleeping or ambling beast more than 110 m from him is stepped every sixth tick with six
+  ticks' time; anything near him, anything awake, and every night creature runs every tick. Test: a far roamer still ambles.
+
+**Gate.** import, check, 134 tests, nineteen shots read (new: journal).
+**Still not built.** Sound; icon art for roles. Nothing hand-played.
+
 ## 2026-11-13 — S000k: growth, a living field, height and weather (owner pass, batches B to D)
 
 Continuing the plan he approved. Built and gated; what is not built is named at the end.

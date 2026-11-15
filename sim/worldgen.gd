@@ -263,6 +263,7 @@ static func _build_arena(w: SimWorld, ar: Dictionary) -> void:
 	# pays a purse. The farther from the Hold, the higher its level.
 	var purpose: String = "bounty" if str(ar["boss"]) == "hollow_queen" else "guardian"
 	ar["purpose"] = purpose
+	ar["level"] = 2 + int(SimWorld.flat_dist(c, w.hold.pos) / 120.0)
 	e.purpose = purpose
 	e.level = 2 + int(SimWorld.flat_dist(c, w.hold.pos) / 120.0)
 	e.max_hp *= 1.0 + 0.3 * float(e.level - 1)

@@ -93,3 +93,27 @@ func test_growth_survives_a_save() -> void:
 	var back: SimWorld = Serialize.from_doc(tables, Serialize.to_doc(w, 1))
 	assert_eq(back.knight.level, 5)
 	assert_eq(int(back.knight.perks["edge"]), 4)
+
+
+func test_sprigs_level_by_working_and_it_saves() -> void:
+	var w := _world()
+	var s: Entities.Sprig = w.spawn_sprig("ember", Vector3(3, 0, 3), Entities.Sprig.State.IDLE)
+	s.trait_id = ""
+	assert_eq(Traits.level(s), 1)
+	var base: float = Traits.damage_mult(s)
+	Traits.earn(w, s, Traits.XP_PER_LEVEL * 3)
+	assert_eq(Traits.level(s), 4)
+	assert_gt(Traits.damage_mult(s), base)
+	Traits.earn(w, s, 9999)
+	assert_eq(Traits.level(s), Traits.MAX_LEVEL)
+	var back: SimWorld = Serialize.from_doc(tables, Serialize.to_doc(w, 1))
+	var found: bool = false
+	for b: Entities.Sprig in back.sprigs:
+		if b.xp >= 9999:
+			found = true
+	assert_true(found)
+
+
+func test_every_type_has_a_plain_role_line() -> void:
+	for id: String in tables.sprig_order:
+		assert_false(tables.sprig(id).role().is_empty())

@@ -725,6 +725,7 @@ static func _attack(w: SimWorld, s: Entities.Sprig, dt: float) -> void:
 		if s.slap_t >= SLAP_INTERVAL:
 			s.slap_t -= SLAP_INTERVAL
 			Damage.to_enemy(w, e, Damage.facing_mult(e, et, s.pos) * t.damage * Traits.damage_mult(s), t.name + " sprig", e.pos + Vector3(0.0, et.height, 0.0))
+			Traits.earn(w, s, 1)
 			if s.type_id == "frost":
 				EnemySystem.add_freeze(w, e, w.content.wn("frost", "buildup_per_slap", 0.08))
 		return

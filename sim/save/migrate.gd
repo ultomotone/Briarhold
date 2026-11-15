@@ -4,7 +4,7 @@
 class_name Migrate
 extends RefCounted
 
-const CURRENT: int = 5
+const CURRENT: int = 6
 const KEY: String = "briarhold:save" # the slot file's identity line; never changes
 
 
@@ -21,6 +21,8 @@ static func run(doc: Dictionary) -> Dictionary:
 		d = _to_v4(d)
 	if v < 5:
 		d = _to_v5(d)
+	if v < 6:
+		d = _to_v6(d)
 	d["schemaVersion"] = CURRENT
 	d["key"] = KEY
 	return d
@@ -94,6 +96,17 @@ static func _to_v5(d: Dictionary) -> Dictionary:
 	_default(g, "level", 1)
 	_default(g, "points", 0)
 	_default(g, "perks", {})
+	return d
+
+
+## v6 (2026-11-14): bosses that return, and personal bests.
+static func _to_v6(d: Dictionary) -> Dictionary:
+	_default(d, "bosses", {})
+	_default(d, "records", {})
+	var r: Dictionary = d["records"]
+	_default(r, "streak", 0)
+	_default(r, "best_streak", 0)
+	_default(r, "best_level", 1)
 	return d
 
 

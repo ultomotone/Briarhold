@@ -126,3 +126,68 @@ func test_a_bounty_boss_pays() -> void:
 	var before: int = w.hold.value
 	w.on_enemy_felled(boss, "test")
 	assert_eq(w.hold.value, before + 300 * boss.level)
+
+
+func test_a_felled_boss_returns_five_days_on_a_level_up() -> void:
+	var w := _world()
+	var boss: Entities.Enemy = null
+	for e: Entities.Enemy in w.enemies:
+		if w.enemy_type(e).boss:
+			boss = e
+	var lvl: int = boss.level
+	var aid: String = boss.seed_id.substr(5)
+	boss.state = Entities.Enemy.State.DEAD # Damage marks it dead, then reports the fall
+	w.on_enemy_felled(boss, "test")
+	w._end_tick()
+	w.clock.day += 4
+	EnemySystem._boss_returns(w)
+	var back: int = 0
+	for e: Entities.Enemy in w.enemies:
+		if e.seed_id == "boss:" + aid and e.state != Entities.Enemy.State.DEAD:
+			back += 1
+	assert_eq(back, 0, "not yet, only four days")
+	w.clock.day += 1
+	EnemySystem._boss_returns(w)
+	for e: Entities.Enemy in w.enemies:
+		if e.seed_id == "boss:" + aid and e.state != Entities.Enemy.State.DEAD:
+			back += 1
+			assert_eq(e.level, lvl + 1)
+			assert_eq(e.purpose, "bounty")
+	assert_eq(back, 1)
+
+
+func test_a_clean_night_extends_the_streak() -> void:
+	var w := _world()
+	w.lost_tonight = 0
+	EnemySystem.on_dawn(w)
+	EnemySystem.on_dawn(w)
+	assert_eq(int(w.records["streak"]), 2)
+	w.lost_tonight = 3
+	EnemySystem.on_dawn(w)
+	assert_eq(int(w.records["streak"]), 0)
+	assert_eq(int(w.records["best_streak"]), 2)
+
+
+func test_v6_fixture_loads_bosses_and_records() -> void:
+	var v: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/save-v6.json"))
+	var w: SimWorld = Serialize.from_doc(tables, v)
+	assert_eq(int(w.boss_state["arena:0"]["extra"]), 1)
+	assert_eq(int(w.records["best_streak"]), 4)
+
+
+func test_far_beasts_run_cheap_and_still_move() -> void:
+	var w := _world()
+	w.knight.pos = Vector3(-200.0, 0.0, -200.0)
+	w.knight.prev = w.knight.pos
+	var roamer: Entities.Enemy = null
+	for e: Entities.Enemy in w.enemies:
+		if w.enemy_type(e).roams and SimWorld.flat_dist(e.pos, w.knight.pos) > EnemySystem.FAR_ZONE:
+			roamer = e
+			break
+	assert_not_null(roamer)
+	roamer.state = Entities.Enemy.State.IDLE
+	var start: Vector3 = roamer.pos
+	var cmd := Commands.new()
+	for i: int in 60 * 20:
+		w.step(cmd, SimWorld.FIXED_DT)
+	assert_gt(SimWorld.flat_dist(roamer.pos, start), 0.5, "far beasts still amble")

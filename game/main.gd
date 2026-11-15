@@ -532,6 +532,10 @@ func shot_pose(name: String) -> void:
 			_shot_village()
 		"hills":
 			_shot_hills()
+		"journal":
+			open_journal("Bounties")
+		"journal_close":
+			close_journal()
 		"run":
 			_shot_run()
 		"swing":

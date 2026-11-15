@@ -242,6 +242,7 @@ static func _deliver(w: SimWorld, _j: Entities.CarryJob, o: Entities.WorldObject
 		var s: Entities.Sprig = w.sprig_by_id(sid)
 		if s == null:
 			continue
+		Traits.earn(w, s, 3) # a hand on a load that got home
 		w.set_state(s, Entities.Sprig.State.IDLE)
 		var ang: float = float(i) / float(maxi(1, carriers.size())) * TAU
 		s.charge_target = w.ground(o.pos + Vector3(sin(ang), 0.0, cos(ang)) * 1.8)
@@ -253,6 +254,10 @@ static func _deliver(w: SimWorld, _j: Entities.CarryJob, o: Entities.WorldObject
 		w.events.push("absorb", {"pos": o.pos, "to": o.absorb_to, "type": o.absorb_type, "kind": o.kind})
 		return
 	_finish(w, o)
+
+
+static func carriers_of(o: Entities.WorldObject) -> PackedInt32Array:
+	return o.carriers.duplicate()
 
 
 static func _finish(w: SimWorld, o: Entities.WorldObject) -> void:

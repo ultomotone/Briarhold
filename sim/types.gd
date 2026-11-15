@@ -49,6 +49,25 @@ class SprigType:
 	var feature: String # "nose" | "ears" | "": a look of its own
 	var line: String
 
+	## One plain line for the chip: what this type is for.
+	func role() -> String:
+		var bits: PackedStringArray = []
+		if can_fly:
+			bits.append("flies")
+		if dig_mult >= 2.0:
+			bits.append("digs")
+		if attack == "impact":
+			bits.append("smashes")
+		elif damage >= 15.0:
+			bits.append("hits hard")
+		if strength >= 2:
+			bits.append("carries %d" % strength)
+		for h: String in immune:
+			bits.append("%s-proof" % h)
+		if bits.is_empty():
+			bits.append("all-rounder")
+		return " · ".join(bits)
+
 	static func from_dict(d: Dictionary) -> SprigType:
 		var t := SprigType.new()
 		t.id = Types._s(d, "id")

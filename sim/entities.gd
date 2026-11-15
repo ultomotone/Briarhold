@@ -75,6 +75,7 @@ class Sprig:
 	var stuck_best: float = 0.0
 	var trait_id: String = "" # brave | keen | sturdy | cheery: a fixed habit of body, saved
 	var sturdy_used: bool = false
+	var xp: int = 0 # earned by slapping and carrying; saved
 	var stuck_t: float = 0.0 # seconds a follower has made no headway toward a far slot (transient)
 
 

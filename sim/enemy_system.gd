@@ -5,11 +5,21 @@ class_name EnemySystem
 extends RefCounted
 
 
-static func step(w: SimWorld, dt: float) -> void:
+const FAR_ZONE: float = 110.0
+const FAR_EVERY: int = 6
+
+
+static func step(w: SimWorld, dt_tick: float) -> void:
 	for e: Entities.Enemy in w.enemies:
 		if e.state == Entities.Enemy.State.DEAD:
 			continue
 		var t: Types.EnemyType = w.enemy_type(e)
+		# far zones run cheap: a beast more than FAR_ZONE from him that is only sleeping or ambling
+		# is stepped every sixth tick with six ticks' time. Nothing near him is ever skipped.
+		if (e.state == Entities.Enemy.State.SLEEP or e.state == Entities.Enemy.State.IDLE) and not e.night and (w.tick + e.id) % FAR_EVERY != 0 and SimWorld.flat_dist(e.pos, w.knight.pos) > FAR_ZONE:
+			continue
+		var far: bool = e.state == Entities.Enemy.State.IDLE and not e.night and SimWorld.flat_dist(e.pos, w.knight.pos) > FAR_ZONE
+		var dt: float = dt_tick * float(FAR_EVERY) if far else dt_tick
 		e.strike_t += dt
 		if e.night:
 			VillageSystem.chew(w, e, dt)
@@ -644,6 +654,37 @@ static func on_night(w: SimWorld) -> void:
 	w.events.push("raid", {"count": i, "day": w.clock.day, "mix": mix_text(w)})
 
 
+## A felled boss comes back five days after it fell, a level up, and pays a bounty (the prize it
+## guarded was taken). Nothing about it is random.
+static func _boss_returns(w: SimWorld) -> void:
+	for ar: Dictionary in w.arenas:
+		var aid: String = ar["id"]
+		if not w.boss_state.has(aid):
+			continue
+		var st: Dictionary = w.boss_state[aid]
+		if int(st["felled_day"]) <= 0 or w.clock.day - int(st["felled_day"]) < 5:
+			continue
+		var alive: bool = false
+		for e: Entities.Enemy in w.enemies:
+			if e.seed_id == "boss:" + aid and e.state != Entities.Enemy.State.DEAD:
+				alive = true
+		if alive:
+			continue
+		var b: Entities.Enemy = w.spawn_enemy(str(ar["boss"]), ar["pos"], "boss:" + aid)
+		b.level = int(ar.get("level", 2)) + int(st["extra"])
+		b.purpose = "bounty"
+		b.max_hp *= 1.0 + 0.3 * float(b.level - 1)
+		b.hp = b.max_hp
+		st["felled_day"] = 0
+		var f: PackedStringArray = w.deltas["felled"]
+		var keep: PackedStringArray = []
+		for x: String in f:
+			if x != "boss:" + aid:
+				keep.append(x)
+		w.deltas["felled"] = keep
+		w.events.push("boss_returned", {"pos": ar["pos"], "name": ar["name"], "level": b.level})
+
+
 static func raid_size(w: SimWorld) -> int:
 	return clampi(1 + w.clock.day / 2 + w.hold.total() / 400, 2, 9)
 
@@ -676,6 +717,15 @@ static func mix_text(w: SimWorld) -> String:
 
 static func on_dawn(w: SimWorld) -> void:
 	FieldSystem.arrivals(w, w.clock.day)
+	_boss_returns(w)
+	# personal bests: a night with nothing lost extends the streak
+	var rec: Dictionary = w.records
+	if w.lost_tonight == 0:
+		rec["streak"] = int(rec["streak"]) + 1
+	else:
+		rec["streak"] = 0
+	rec["best_streak"] = maxi(int(rec["best_streak"]), int(rec["streak"]))
+	rec["best_level"] = maxi(int(rec["best_level"]), w.knight.level)
 	var gone: int = 0
 	for e: Entities.Enemy in w.enemies:
 		if e.night and e.state != Entities.Enemy.State.DEAD:

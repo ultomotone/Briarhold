@@ -1,0 +1,162 @@
+{
+	"schemaVersion": 6,
+	"key": "briarhold:save",
+	"name": "Briarhold",
+	"seed": 7,
+	"saved_at": 1756800000,
+	"day": 2,
+	"clock_time": 412.5,
+	"knight": {
+		"x": 3.2,
+		"z": -1.4,
+		"yaw": 0.8,
+		"hp": 88.0,
+		"selected": "ember"
+	},
+	"hold": {
+		"cap": 30,
+		"value": 25,
+		"stock": {
+			"relic_button": 1
+		},
+		"stored": {
+			"ember": 3
+		},
+		"queue": [
+			{
+				"type": "ember",
+				"count": 2
+			}
+		],
+		"seeds_grown": 21,
+		"felled": 1,
+		"relics_banked": 1,
+		"gates_opened": 0,
+		"heartroots": 1
+	},
+	"sprigs": [
+		{
+			"t": "ember",
+			"x": 2.1,
+			"z": -0.5,
+			"m": 2,
+			"st": "follow",
+			"tr": "keen"
+		},
+		{
+			"t": "ember",
+			"x": 2.6,
+			"z": -0.9,
+			"m": 1,
+			"st": "follow",
+			"tr": "keen"
+		},
+		{
+			"t": "stone",
+			"x": 4.0,
+			"z": 1.2,
+			"m": 0,
+			"st": "idle",
+			"tr": "keen"
+		},
+		{
+			"t": "tide",
+			"x": 2.4,
+			"z": 1.0,
+			"m": 0,
+			"st": "follow",
+			"tr": "keen"
+		}
+	],
+	"sprouts": [
+		{
+			"t": "ember",
+			"x": 6.5,
+			"z": -2.2,
+			"age": 40.0,
+			"m": 0
+		},
+		{
+			"t": "stone",
+			"x": 1.9,
+			"z": 4.6,
+			"age": 300.0,
+			"m": 2
+		}
+	],
+	"shrines": [
+		{
+			"t": "ember",
+			"x": 5.5,
+			"z": -3.0
+		},
+		{
+			"t": "stone",
+			"x": 3.1,
+			"z": 4.5
+		}
+	],
+	"deltas": {
+		"taken": [
+			"pellet:0",
+			"pellet:3",
+			"relic:button",
+			"pocket:heartroot"
+		],
+		"felled": [
+			"grub:1"
+		],
+		"opened": [
+			"gate:1"
+		],
+		"rooted": [
+			"stone"
+		]
+	},
+	"lost_total": 4,
+	"discovered": [
+		"mere",
+		"camp:0"
+	],
+	"camp": "camp:0",
+	"village": {
+		"posts": [
+			{
+				"x": 12.4,
+				"z": 3.1,
+				"p": 3,
+				"b": true,
+				"hp": 42.0
+			},
+			{
+				"x": -8.0,
+				"z": 9.5,
+				"p": 1,
+				"b": false,
+				"hp": 0.0
+			}
+		],
+		"fuel": 120.0
+	},
+	"gnome": {
+		"xp": 14,
+		"level": 3,
+		"points": 2,
+		"perks": {
+			"vigor": 1,
+			"edge": 0,
+			"stride": 2
+		}
+	},
+	"bosses": {
+		"arena:0": {
+			"felled_day": 3,
+			"extra": 1
+		}
+	},
+	"records": {
+		"streak": 2,
+		"best_streak": 4,
+		"best_level": 3
+	}
+}

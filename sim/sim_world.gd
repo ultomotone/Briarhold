@@ -56,6 +56,10 @@ var lost_total: int = 0
 var last_night_report: Dictionary = {}
 var nav_dirty: bool = true
 var village: Village = Village.new()
+## Per arena: {"felled_day": int, "extra": int}. A felled boss returns five days on, a level up.
+var boss_state: Dictionary = {}
+## Personal bests, saved: clean-night streak now and best, most beasts felled, deepest level.
+var records: Dictionary = {"streak": 0, "best_streak": 0, "best_level": 1}
 var _weather_day: int = -1
 var _weather: String = "clear"
 var bundle_timer: float = 0.0
@@ -478,6 +482,12 @@ func root_shrine(type_id: String, p: Vector3) -> Entities.Shrine:
 
 func on_enemy_felled(e: Entities.Enemy, cause: String) -> void:
 	hold.felled += 1
+	if e.seed_id.begins_with("boss:"):
+		var aid: String = e.seed_id.substr(5)
+		var st: Dictionary = boss_state.get(aid, {"felled_day": 0, "extra": 0})
+		st["felled_day"] = clock.day
+		st["extra"] = int(st["extra"]) + 1
+		boss_state[aid] = st
 	if e.purpose == "bounty":
 		# a bounty boss pays when it falls: seeds and relic value, more for a higher level
 		var pay: int = 300 * e.level

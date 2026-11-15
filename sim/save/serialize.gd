@@ -14,7 +14,7 @@ static func to_doc(w: SimWorld, now_unix: int) -> Dictionary:
 		var p: Vector3 = s.pos
 		if s.state == Entities.Sprig.State.THROWN:
 			p = s.fl_end
-		sprigs.append({"t": s.type_id, "x": snappedf(p.x, 0.01), "z": snappedf(p.z, 0.01), "m": s.maturity, "st": st, "tr": s.trait_id, "su": s.sturdy_used})
+		sprigs.append({"t": s.type_id, "x": snappedf(p.x, 0.01), "z": snappedf(p.z, 0.01), "m": s.maturity, "st": st, "tr": s.trait_id, "su": s.sturdy_used, "xp": s.xp})
 	var sprouts: Array = []
 	for sp: Entities.Sprout in w.sprouts:
 		sprouts.append({"t": sp.type_id, "x": snappedf(sp.pos.x, 0.01), "z": snappedf(sp.pos.z, 0.01), "age": snappedf(sp.age, 0.1), "m": sp.maturity})
@@ -47,6 +47,8 @@ static func to_doc(w: SimWorld, now_unix: int) -> Dictionary:
 		"discovered": Array(w.discovered),
 		"camp": w.camp_id,
 		"village": _village_doc(w.village),
+		"bosses": w.boss_state.duplicate(true),
+		"records": w.records.duplicate(),
 		"gnome": {"xp": w.knight.xp, "level": w.knight.level, "points": w.knight.points, "perks": w.knight.perks.duplicate()},
 	}
 
@@ -95,6 +97,7 @@ static func from_doc(tables: ContentTables, raw: Dictionary) -> SimWorld:
 		if r.has("tr") and Traits.IDS.has(str(r["tr"])):
 			sp2.trait_id = str(r["tr"])
 		sp2.sturdy_used = bool(r.get("su", false))
+		sp2.xp = int(r.get("xp", 0))
 	var k: Dictionary = doc["knight"]
 	w.knight.pos = w.ground(Vector3(float(k["x"]), 0.0, float(k["z"])))
 	w.knight.prev = w.knight.pos
@@ -125,6 +128,11 @@ static func from_doc(tables: ContentTables, raw: Dictionary) -> SimWorld:
 		w.camp_id = str(cp["id"])
 		w.hold.pos = w.ground(cp["pos"])
 	_village_from(w, doc["village"])
+	for aid: Variant in (doc["bosses"] as Dictionary).keys():
+		var bs: Dictionary = doc["bosses"][aid]
+		w.boss_state[str(aid)] = {"felled_day": int(bs.get("felled_day", 0)), "extra": int(bs.get("extra", 0))}
+	for rk: String in ["streak", "best_streak", "best_level"]:
+		w.records[rk] = int((doc["records"] as Dictionary).get(rk, w.records[rk]))
 	var gn: Dictionary = doc["gnome"]
 	w.knight.xp = int(gn["xp"])
 	w.knight.level = maxi(1, int(gn["level"]))

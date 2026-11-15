@@ -61,7 +61,7 @@ func build(p: PaletteData, m: Main) -> void:
 	_tabs = TabContainer.new()
 	_tabs.custom_minimum_size = Vector2(690.0, 400.0)
 	col.add_child(_tabs)
-	for name: String in ["Controls", "Gnome", "Hold", "Squad", "Tonight", "Record"]:
+	for name: String in ["Controls", "Gnome", "Hold", "Squad", "Tonight", "Bounties", "Record"]:
 		var page := VBoxContainer.new()
 		page.name = name
 		page.add_theme_constant_override("separation", 4)
@@ -95,13 +95,14 @@ func refresh() -> void:
 	_fill_controls()
 	var w: SimWorld = main.sim
 	if w == null:
-		for name: String in ["Gnome", "Hold", "Squad", "Tonight", "Record"]:
+		for name: String in ["Gnome", "Hold", "Squad", "Tonight", "Bounties", "Record"]:
 			_row(name, "Start a Hold to see this.", 0.7)
 		return
 	_fill_gnome(w)
 	_fill_hold(w)
 	_fill_squad(w)
 	_fill_tonight(w)
+	_fill_bounties(w)
 	_fill_record(w)
 
 
@@ -165,6 +166,11 @@ func _fill_squad(w: SimWorld) -> void:
 		var t: Types.SprigType = main.tables.sprig(id)
 		_row("Squad", "%s   ·   %d with you   ·   %d in the field   ·   %d inside" % [t.name, w.squad_count(id), n, inside], 1.0, 15, true)
 		_row("Squad", "    " + _role_text(t), 0.75, 13)
+		var best: int = 0
+		for s: Entities.Sprig in w.sprigs:
+			if s.type_id == id:
+				best = maxi(best, Traits.level(s))
+		_row("Squad", "    Highest level %d of %d" % [best, Traits.MAX_LEVEL], 0.6, 12)
 	if not any:
 		_row("Squad", "No sprigs yet. Pluck sprouts at a shrine (F).", 0.7)
 	else:
@@ -205,9 +211,35 @@ func _fill_tonight(w: SimWorld) -> void:
 	_row("Tonight", "Sprigs sent inside a shrine (G) are safe for the night.")
 
 
+func _fill_bounties(w: SimWorld) -> void:
+	_row("Bounties", "The bosses of the field", 1.0, 18, true)
+	for ar: Dictionary in w.arenas:
+		var aid: String = ar["id"]
+		var t: Types.EnemyType = main.tables.enemy(str(ar["boss"]))
+		var seen: bool = w.discovered.has(aid)
+		if not seen:
+			_row("Bounties", "?  An arena you have not found yet.", 0.55, 14)
+			continue
+		var alive: bool = false
+		var lvl: int = int(ar.get("level", 2))
+		for e: Entities.Enemy in w.enemies:
+			if e.seed_id == "boss:" + aid and e.state != Entities.Enemy.State.DEAD:
+				alive = true
+				lvl = e.level
+		var purpose: String = str(ar.get("purpose", ""))
+		var what: String = "guards a Heartroot and a relic" if purpose == "guardian" else "pays %d value and %d seeds when felled" % [300 * lvl, 6 * lvl]
+		var status: String = "standing" if alive else "felled"
+		var bs: Dictionary = w.boss_state.get(aid, {})
+		if not alive and bs.has("felled_day") and int(bs["felled_day"]) > 0:
+			status = "returns in %d days" % maxi(1, 5 - (w.clock.day - int(bs["felled_day"])))
+		_row("Bounties", "%s: %s, level %d, %s. %s." % [str(ar["name"]), t.name, lvl, what, status], 0.9, 14)
+
+
 func _fill_record(w: SimWorld) -> void:
 	var h: Hold = w.hold
 	_row("Record", "Days lived   %d" % w.clock.day, 1.0, 16)
+	_row("Record", "Nights with nothing lost in a row   %d   (best %d)" % [int(w.records["streak"]), int(w.records["best_streak"])])
+	_row("Record", "Highest gnome level   %d" % maxi(int(w.records["best_level"]), w.knight.level))
 	_row("Record", "Beasts felled   %d" % h.felled)
 	_row("Record", "Seeds grown   %d" % h.seeds_grown)
 	_row("Record", "Gates opened   %d   ·   Heartroots   %d" % [h.gates_opened, h.heartroots])
