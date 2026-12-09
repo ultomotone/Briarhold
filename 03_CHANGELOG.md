@@ -1,5 +1,20 @@
 # CHANGELOG — decisions with reasoning, newest first
 
+## 2026-12-09 — S002: sprig arrival (v0.2.0)
+
+- **Settle, don't jitter.** A follower now slows over the last metre before its slot (`arrive_radius` 1.0, down to
+  `arrive_min` 0.3 of its pace) instead of arriving at full speed and shuffling about the slot. Catch-up pace far
+  away is untouched. Numbers in `content/world.json`.
+- **Rest reads as alive.** `SquadSystem.glance` gives a sprig at rest a slow look to one side and back (about 1.6 s in
+  each 7 s, phased per sprig so they never glance in step); the view adds it to facing and a 2.5% breath to height.
+  Sim-side, pure, no randomness.
+- Tests: `test_arrival.gd` (slows in the last stretch and stands still; glance bounded, rare, per sprig).
+- Why now: S002 was the topmost open roadmap step. Roadmap ticked.
+
+**Gate.** import, check, 136 tests, nineteen shots read. Run on Godot 4.8 beta 1; its `_console.exe` wrapper fails
+here (error 193), so the gate was run with `GODOT` pointing at the main exe.
+**Not hand-played.**
+
 ## 2026-11-14 — S000l: the owner pass, what was left
 
 - **Role lines.** Each sprig type's chip now says what it is for in plain words ("hits hard · fire-proof",

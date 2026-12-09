@@ -57,7 +57,12 @@
     "follow_deadband": 1.7,
     "dismiss_arc_distance": 2.0,
     "dismiss_row_spacing": 0.32,
-    "follow_ring_gap": 0.3
+    "follow_ring_gap": 0.3,
+    "arrive_radius": 1.0,
+    "arrive_min": 0.3,
+    "glance_period": 7.0,
+    "glance_span": 1.6,
+    "glance_angle": 0.8
   },
   "carry": {
     "speed_min_mult": 0.3,

@@ -83,7 +83,13 @@ func update(w: SimWorld, alpha: float, selected: String, delta: float, now: floa
 		var pop_y: float = -0.5 * (1.0 - u) * (1.0 - u)
 		var pop_s: float = 1.0 + 0.18 * sin(u * PI)
 		var sc: float = t.scale * pop_s
-		var b := Basis(Vector3.UP, yaw).scaled(Vector3(sc, sc, sc))
+		# at rest: a slow breath, and now and then a glance to one side
+		var at_rest: bool = (s.state == Entities.Sprig.State.IDLE or s.state == Entities.Sprig.State.FOLLOW) and s.pos.distance_squared_to(s.prev) < 0.000004
+		var breath: float = 1.0
+		if at_rest:
+			breath = 1.0 + 0.025 * sin(now * 2.1 + s.phase)
+			yaw += SquadSystem.glance(w, s)
+		var b := Basis(Vector3.UP, yaw).scaled(Vector3(sc, sc * breath, sc))
 		xf = Transform3D(b, p + Vector3(0.0, pop_y, 0.0))
 		if s.state == Entities.Sprig.State.THROWN:
 			# one forward flip over the arc
