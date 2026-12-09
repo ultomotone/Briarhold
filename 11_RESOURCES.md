@@ -25,7 +25,7 @@ Treat this project as if it will one day be distributed.
 
 ## Library support repo
 
-Links and docs for physics, terrain, VFX, voxel and navigation libraries, with per-game fit, licences, effort and a "use first" pick: https://github.com/ultomotone/Game-Dev-Support (private, owner access only). Read `games/briarhold.md` there first. The library sections below were written for the three.js chassis; the support repo is the Godot-side reference.
+Links and docs for physics, terrain, VFX, voxel and navigation libraries, with per-game fit, licences, effort and a "use first" pick: https://github.com/ultomotone/Game-Dev-Support (private, owner access only). Read `games/briarhold.md` there first. The support repo is the Godot-side reference.
 
 ---
 
