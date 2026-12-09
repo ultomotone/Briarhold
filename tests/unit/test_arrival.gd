@@ -68,3 +68,17 @@ func test_glance_is_bounded_rare_and_per_sprig() -> void:
 	assert_lt(peak, 1.0, "never far")
 	assert_gt(zero, 60 * 30 / 2, "mostly it just stands")
 	assert_gt(differ, 60, "and two sprigs do not glance in step")
+
+
+func test_glance_never_jumps() -> void:
+	var w := _clear_world()
+	var a: Entities.Sprig = w.spawn_sprig("ember", w.ground(Vector3(40, 0, 40)), Entities.Sprig.State.IDLE, 0)
+	a.phase = 0.7
+	var cmd := Commands.new()
+	w.step(cmd, SimWorld.FIXED_DT)
+	var last: float = SquadSystem.glance(w, a)
+	for i: int in 60 * 30:
+		w.step(cmd, SimWorld.FIXED_DT)
+		var g: float = SquadSystem.glance(w, a)
+		assert_lt(absf(g - last), 0.2, "a glance eases, it never snaps (tick %d)" % w.tick)
+		last = g

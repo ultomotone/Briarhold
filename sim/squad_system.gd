@@ -540,10 +540,11 @@ static func _follow(w: SimWorld, s: Entities.Sprig, swarm_at: Vector3, dt: float
 static func glance(w: SimWorld, s: Entities.Sprig) -> float:
 	var period: float = w.content.wn("squad", "glance_period", 7.0)
 	var span: float = w.content.wn("squad", "glance_span", 1.6)
-	var t: float = fposmod(float(w.tick) * SimWorld.FIXED_DT + s.phase * period / TAU, period)
+	var shifted: float = float(w.tick) * SimWorld.FIXED_DT + s.phase * period / TAU
+	var t: float = fposmod(shifted, period)
 	if t >= span:
 		return 0.0
-	var side: float = 1.0 if (int(float(w.tick) * SimWorld.FIXED_DT / period) + s.id) % 2 == 0 else -1.0
+	var side: float = 1.0 if (int(floorf(shifted / period)) + s.id) % 2 == 0 else -1.0
 	return sin(t / span * PI) * w.content.wn("squad", "glance_angle", 0.8) * side
 
 
