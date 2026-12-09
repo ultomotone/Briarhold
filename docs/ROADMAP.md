@@ -39,7 +39,7 @@ seconds of play.
 
 - [x] S001 Hand-playtest harness: `tools/play.gd` scripted 90-second run (pluck, throw at pellet,
   deliver, wake grub, survive dusk) that fails on any stuck sprig or a knight outside bounds.
-- [ ] S002 Sprig arrival: followers slow and settle into slots instead of jittering; idle sprigs
+- [x] S002 Sprig arrival: followers slow and settle into slots instead of jittering; idle sprigs
   breathe and look around on their phase.
 - [x] S003 Throw feel: a held Space aims, release throws; the arc disc turns amber when it would
   land on a task (enemy, load, gate).

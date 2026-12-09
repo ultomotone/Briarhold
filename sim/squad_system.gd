@@ -493,6 +493,11 @@ static func _follow(w: SimWorld, s: Entities.Sprig, swarm_at: Vector3, dt: float
 	var gap: float = SimWorld.flat_dist(s.pos, desired)
 	speed *= 1.0 + clampf((gap - w.content.wn("squad", "catch_up_from", 2.5)) / w.content.wn("squad", "catch_up_span", 5.0), 0.0, 1.0) * w.content.wn("squad", "catch_up_bonus", 0.8)
 	if d > 0.21:
+		# arrival: the last metre is walked slower and slower, so a follower settles into its slot
+		# instead of arriving at full pace and jittering about it
+		var ar: float = w.content.wn("squad", "arrive_radius", 1.0)
+		if d < ar:
+			speed *= lerpf(w.content.wn("squad", "arrive_min", 0.3), 1.0, d / ar)
 		# face the way it walks, but not for the last little shuffle: that reads as twitching
 		var aim: Vector3 = s.smooth_target
 		var probing: bool = s.stuck_t > 0.5
@@ -528,6 +533,19 @@ static func _follow(w: SimWorld, s: Entities.Sprig, swarm_at: Vector3, dt: float
 		# settled: turn, slowly, to face where he faces
 		s.yaw = lerp_angle(s.yaw, k.yaw, clampf(dt * 3.0, 0.0, 1.0))
 		s.pos = w.push_out(s.pos, 0.2)
+
+
+## A sprig at rest now and then looks about: a slow glance to one side and back, in a window of
+## each cycle that differs per sprig. Radians off its facing; the view adds it while it stands.
+static func glance(w: SimWorld, s: Entities.Sprig) -> float:
+	var period: float = w.content.wn("squad", "glance_period", 7.0)
+	var span: float = w.content.wn("squad", "glance_span", 1.6)
+	var shifted: float = float(w.tick) * SimWorld.FIXED_DT + s.phase * period / TAU
+	var t: float = fposmod(shifted, period)
+	if t >= span:
+		return 0.0
+	var side: float = 1.0 if (int(floorf(shifted / period)) + s.id) % 2 == 0 else -1.0
+	return sin(t / span * PI) * w.content.wn("squad", "glance_angle", 0.8) * side
 
 
 # ---- flight and landing -------------------------------------------------------------------------

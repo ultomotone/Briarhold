@@ -1,1 +1,1 @@
-Sprig chips say what each type is for, sprigs level up by working, felled bosses return five days later a level higher, the Journal has a Bounties tab and your bests, and far-off beasts cost the game almost nothing. Try first: open the Journal (J) and read the Bounties and Squad tabs.
+Followers now slow into their slots instead of jittering, and sprigs at rest breathe and glance about. Try first: whistle the squad in, stop, and watch them settle and look around.
